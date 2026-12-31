@@ -2,6 +2,10 @@
 
 One Windows app for all RGB lights of a PC. A small service controls the lights in the background, so they keep running when the window is closed.
 
+![The app with moving lights: Tide, Rainbow wave, Comet, a color that follows the CPU temperature, and Music bars](docs/app.gif)
+
+*Tide, Rainbow wave, Comet, Tide with the color of the CPU temperature, and Music bars. Recorded with demo devices.*
+
 - Effects such as Tide, Rainbow wave, Comet and Breathing, or a color for every single LED
 - Colors can follow a temperature (graphics card, SSD, and the CPU on supported motherboards) or the music that is playing
 - No extra kernel driver. Memory Integrity in Windows can stay on

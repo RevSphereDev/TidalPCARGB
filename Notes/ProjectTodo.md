@@ -9,14 +9,14 @@ A **C++ Windows service** talks to the hardware. A **WinUI 3 client** is the int
 
 ## Where we are
 
-**Now (2026-12-31):** Version 0.3.0 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
+**Now (2026-12-31):** Version 0.3.1 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
 
 **Waiting on you:**
 1. Look at the real lights: Tide with the color of the CPU temperature, Music bars and Music pulse. Is the CPU temperature in the app the same as in HWiNFO?
 2. The rest of [Check by eye](#check-by-eye): the number of LEDs on the strips and the zone names.
 3. After the next restart of the PC: do all lights start by themselves, also the memory?
 
-**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed (version 0.3.0). Only your light test on the real devices is missing. Nothing is public yet.
+**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. Step 2 is nearly done: the repo on GitHub is private, and release 0.3.1 is a draft. Missing: your light test on the real devices, and your OK to make it public.
 
 **Later:** use less processor time for the memory and the graphics card (Phases 7 and 8).
 
@@ -217,16 +217,17 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] Light test in the app: red, green, blue, white, a moving effect, then every zone blinks. After each a question with Yes and No, and "Nothing is connected" for the zones of a motherboard (tested in the demo)
 - [x] The result can be copied
 - [x] "Send result" opens a filled-in GitHub form. It works for everybody once the repo is public
-- [x] Version 0.3.0 is installed on this PC. All four devices answer, and the settings are unchanged (2026-12-31)
+- [x] Version 0.3.1 from GitHub is installed on this PC, as an update of 0.3.0. All four devices answer, and the settings are unchanged (2026-12-31)
 - [ ] **You:** do the light test on the real devices
 
 ### Step 2 - Public GitHub repo and first release
 - [x] You are signed in to GitHub on this PC, account `RevSphereDev` (2026-12-31)
 - [x] License: GPL-2.0-or-later, like OpenRGB (`LICENSE`). `LICENSE-NOTES.md` has an extra permission for the Windows App SDK of Microsoft, which the app needs
 - [x] The installer contains the license and the license texts of all parts from others
+- [x] Animated picture of the app in the README (`docs/app.gif`), recorded with the demo devices (2026-12-31)
 - [x] README, guide for contributors, forms (device request, test result, bug), checklist for pull requests. Written, not seen on GitHub yet
 - [x] GitHub Actions builds and runs all tests, in Debug and Release (`.github/workflows/build.yml`), about 5 minutes (2026-12-31)
-- [ ] A tag like `v0.3.0` makes a draft release (`release.yml`). Written, never run
+- [x] A tag like `v0.3.1` makes a draft release with the setup file (`release.yml`). 0.3.1 is there as a draft (2026-12-31)
 - [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). It is **private** until you say OK
 - [x] Public name of the account, the authors and the publisher in the installer: `RevSphereDev`
 - [ ] Make the repo public. **Only after your OK**
