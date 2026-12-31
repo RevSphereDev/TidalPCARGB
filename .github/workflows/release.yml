@@ -1,28 +1,57 @@
-# A tag such as v0.3.0 makes the setup file and a draft of a release. A person publishes the draft.
+# Releases a new version by itself: when the version in TidalPCARGB.Client.csproj on main has no release yet,
+# this builds it, runs all tests, makes the setup file and publishes it. Nothing is published when a test fails.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [src/TidalPCARGB.Client/TidalPCARGB.Client.csproj]
+  workflow_dispatch: # To try again by hand
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency: release
 
 jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      new: ${{ steps.version.outputs.new }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(grep -oP '(?<=<Version>)[0-9]+\.[0-9]+\.[0-9]+(?=</Version>)' src/TidalPCARGB.Client/TidalPCARGB.Client.csproj)
+          released=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq '.[].tag_name')
+          if grep -qxF "v$version" <<< "$released"; then new=false; else new=true; fi
+          echo "Version $version, new: $new"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "new=$new" >> "$GITHUB_OUTPUT"
+
   release:
+    needs: check
+    if: needs.check.outputs.new == 'true' && github.ref == 'refs/heads/main'
     runs-on: windows-2025-vs2026
     timeout-minutes: 45
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
       - name: Build, test and make the setup file
         shell: pwsh
         run: ./Installer/BuildAndPackage.ps1
-      - name: Make a draft release
+      - name: Publish the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
-          setup="Installer/Output/TidalPCARGB-Setup-${GITHUB_REF_NAME#v}.exe"
-          [ -f "$setup" ] || { echo "The tag does not match the version of the app"; exit 1; }
-          (cd Installer/Output && sha256sum "$(basename "$setup")" > SHA256.txt)
-          gh release create "$GITHUB_REF_NAME" "$setup" Installer/Output/SHA256.txt --draft --generate-notes --title "TidalPCARGB ${GITHUB_REF_NAME#v}"
+          cd Installer/Output
+          sha256sum "TidalPCARGB-Setup-$VERSION.exe" > SHA256.txt
+          gh release create "v$VERSION" "TidalPCARGB-Setup-$VERSION.exe" SHA256.txt --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "TidalPCARGB $VERSION" --generate-notes --latest

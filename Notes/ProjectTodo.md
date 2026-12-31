@@ -227,7 +227,7 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] Animated picture of the app in the README (`docs/app.gif`), recorded with the demo devices (2026-12-31)
 - [x] README, guide for contributors, forms (device request, test result, bug), checklist for pull requests. Written, not seen on GitHub yet
 - [x] GitHub Actions builds and runs all tests, in Debug and Release (`.github/workflows/build.yml`), about 5 minutes (2026-12-31)
-- [x] A tag like `v0.3.1` makes a draft release with the setup file (`release.yml`). 0.3.1 is there as a draft (2026-12-31)
+- [ ] Automatic release (`release.yml`): when the version on `main` is new, GitHub builds, tests and publishes it. Written, the first real try is the next version. Release 0.3.1 was still made with a tag
 - [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). Before it became public, all of it was searched for private data
 - [x] Public name of the account, the authors and the publisher in the installer: `RevSphereDev`
 - [x] The repo is public (2026-12-31)
