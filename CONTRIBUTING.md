@@ -1,0 +1,37 @@
+# Contributing
+
+The best help is a device that we do not have. You do not have to write code for that: do the light test in the app and send the result.
+
+## Add a device
+
+**With a chip that is already supported:** add one JSON file in `devices/`. [devices/README.md](devices/README.md) explains the fields. Start with `"confirmedBy": 0`.
+
+**With a new chip:** write a driver in C++.
+
+1. Add a class in `src/TidalPCARGB.Core/devices/` that implements `LightingDevice.h`. `GigabyteGpu.cpp` is the smallest example.
+2. Test it in `tests/TidalPCARGB.Tests/` against a simulated chip, **before** it touches real hardware.
+3. Add the fields of its device file in `DeviceModels.cpp`, and how to find it in `DeviceCatalog.cpp`.
+4. Do the light test in the app on the real device, and put the result into the pull request.
+
+## Safety rules
+
+A mistake here can damage hardware. A pull request that breaks one of these rules is not merged.
+
+- **Never write to flash.** No "save to device" commands. Colors go to temporary memory only.
+- **SMBus:** only the addresses that `SmBus` allows. Never `0x30-0x37` and `0x50-0x57`: a bad write there can kill a memory stick.
+- **Graphics cards:** only an exact match of all four PCI IDs, and only the I2C addresses that `AdlLibrary` allows. The same wires can reach a voltage controller.
+- **BIOS functions:** only those already in use, and only on boards whose BIOS code was read first.
+- **No kernel drivers** such as WinRing0, inpout32, gdrv or AsIO, and no DLL files in the repository.
+- A new address in one of the lists above needs an explanation of how you know that it is right.
+
+## When is a device confirmed?
+
+When 3 different users did the light test and everything was right, or 5 for memory and graphics cards. The author of the driver does not count. If somebody reports a problem, the device is experimental again until it is solved. An important change of a driver starts the count again.
+
+## Pull requests
+
+- `scripts/build.sh` must succeed. It builds everything and runs all tests. GitHub runs it again for every pull request.
+- One device or one topic per pull request.
+- Say where your knowledge of the protocol comes from.
+- Code from other projects needs a license that fits GPL-2.0-or-later. Keep its copyright lines. It may only go into the service, not into the app. [LICENSE-NOTES.md](LICENSE-NOTES.md) says why.
+- Your contribution gets the license of this project, including the additional permission for the app.

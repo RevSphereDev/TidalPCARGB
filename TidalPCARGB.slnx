@@ -1,0 +1,21 @@
+<Solution>
+  <Configurations>
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Notes/">
+    <File Path="Notes/ProjectTodo.md" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/TidalPCARGB.Core/TidalPCARGB.Core.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b01" />
+    <Project Path="src/TidalPCARGB.Service/TidalPCARGB.Service.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b02" />
+    <Project Path="src/TidalPCARGB.Client/TidalPCARGB.Client.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TidalPCARGB.Tests/TidalPCARGB.Tests.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b03" />
+    <Project Path="tests/TidalPCARGB.Client.Tests/TidalPCARGB.Client.Tests.csproj">
+      <Platform Project="x64" />
+    </Project>
+  </Folder>
+</Solution>

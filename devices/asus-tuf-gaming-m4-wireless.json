@@ -1,0 +1,8 @@
+{
+  "driver": "none",
+  "name": "ASUS TUF Gaming M4 Wireless",
+  "usb": "0B05:19F4",
+  "kind": "mouse",
+  "title": "This mouse has no RGB lighting",
+  "message": "The only light on this model is the small DPI indicator, and that cannot be controlled."
+}

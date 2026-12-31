@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows10.0.26100.0</TargetFramework>
+    <RootNamespace>TidalPCARGB.Client.Tests</RootNamespace>
+    <Platforms>x64</Platforms>
+    <PlatformTarget>x64</PlatformTarget>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <!-- Makes the program run the tests itself, which starts faster than "dotnet test". -->
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <OutputPath>$(MSBuildProjectDirectory)\..\..\build\$(Configuration)\TidalPCARGB.Client.Tests\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+
+  <!-- Everything of the client that works without a window. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\TidalPCARGB.Client\Services\GitHub.cs" Link="Client\GitHub.cs" />
+    <Compile Include="..\..\src\TidalPCARGB.Client\Services\Outbox.cs" Link="Client\Outbox.cs" />
+    <Compile Include="..\..\src\TidalPCARGB.Client\Services\Protocol.cs" Link="Client\Protocol.cs" />
+    <Compile Include="..\..\src\TidalPCARGB.Client\Services\ServiceClient.cs" Link="Client\ServiceClient.cs" />
+    <Compile Include="..\..\src\TidalPCARGB.Client\ViewModels\*.cs" Exclude="..\..\src\TidalPCARGB.Client\ViewModels\MainViewModel.cs" LinkBase="Client" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="MSTest" Version="4.5.3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
+  </ItemGroup>
+</Project>

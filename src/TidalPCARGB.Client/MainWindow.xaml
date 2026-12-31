@@ -1,0 +1,244 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="TidalPCARGB.Client.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TidalPCARGB.Client.Controls"
+    xmlns:views="using:TidalPCARGB.Client.Views"
+    xmlns:vm="using:TidalPCARGB.Client.ViewModels"
+    Title="TidalPCARGB">
+
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid RowDefinitions="Auto,*">
+        <Grid.Resources>
+            <CollectionViewSource
+                x:Name="Pages"
+                IsSourceGrouped="True"
+                Source="{x:Bind ViewModel.Groups}" />
+
+            <DataTemplate x:Key="AllLightsTemplate" x:DataType="vm:AllLightsViewModel">
+                <views:AllLightsView ViewModel="{x:Bind}" />
+            </DataTemplate>
+            <DataTemplate x:Key="DeviceTemplate" x:DataType="vm:DeviceViewModel">
+                <views:DeviceView ViewModel="{x:Bind}" />
+            </DataTemplate>
+            <DataTemplate x:Key="OtherTemplate" x:DataType="vm:OtherDeviceViewModel">
+                <views:OtherDeviceView ViewModel="{x:Bind}" />
+            </DataTemplate>
+            <views:PageTemplateSelector
+                x:Key="PageTemplates"
+                AllLights="{StaticResource AllLightsTemplate}"
+                Device="{StaticResource DeviceTemplate}"
+                Other="{StaticResource OtherTemplate}" />
+        </Grid.Resources>
+
+        <TitleBar x:Name="AppTitleBar" Title="TidalPCARGB">
+            <TitleBar.IconSource>
+                <ImageIconSource ImageSource="ms-appx:///Assets/TidalPCARGB.png" />
+            </TitleBar.IconSource>
+        </TitleBar>
+
+        <Grid
+            Grid.Row="1"
+            ColumnDefinitions="272,*"
+            Visibility="{x:Bind ViewModel.IsConnected, Mode=OneWay}">
+
+            <!-- Left: what can be lit. -->
+            <Grid RowDefinitions="*,Auto">
+                <ListView
+                    Padding="4,0"
+                    AutomationProperties.Name="Devices"
+                    ItemsSource="{x:Bind Pages.View, Mode=OneWay}"
+                    SelectedItem="{x:Bind ViewModel.Page, Mode=TwoWay}"
+                    SelectionChanged="{x:Bind views:Ui.KeepSelection}">
+                    <ListView.GroupStyle>
+                        <GroupStyle HidesIfEmpty="True">
+                            <GroupStyle.HeaderTemplate>
+                                <DataTemplate x:DataType="vm:PageGroup">
+                                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Title}" />
+                                </DataTemplate>
+                            </GroupStyle.HeaderTemplate>
+                        </GroupStyle>
+                    </ListView.GroupStyle>
+                    <ListView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PageViewModel">
+                            <Grid
+                                Padding="0,8"
+                                ColumnDefinitions="Auto,*,Auto"
+                                ColumnSpacing="12">
+                                <FontIcon FontSize="18" Glyph="{x:Bind Glyph}" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        Style="{StaticResource SecondaryTextStyle}"
+                                        Text="{x:Bind Subtitle, Mode=OneWay}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                                <Border
+                                    Grid.Column="2"
+                                    Width="48"
+                                    Padding="4,3"
+                                    VerticalAlignment="Center"
+                                    CornerRadius="4"
+                                    Style="{StaticResource StageStyle}"
+                                    Visibility="{x:Bind HasGlimpse}">
+                                    <controls:LedPreview LedColors="{x:Bind GlimpseColors, Mode=OneWay}" Leds="{x:Bind Glimpse}" />
+                                </Border>
+                            </Grid>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+
+                <StackPanel
+                    Grid.Row="1"
+                    Margin="12,0"
+                    Padding="4,12"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="0,1,0,0">
+                    <Grid ColumnDefinitions="*,Auto">
+                        <ToggleSwitch
+                            AutomationProperties.Name="All lights"
+                            IsOn="{x:Bind ViewModel.IsOn, Mode=TwoWay}"
+                            OffContent="Lights off"
+                            OnContent="Lights on" />
+                        <Button
+                            Grid.Column="1"
+                            AutomationProperties.Name="More"
+                            Background="Transparent"
+                            BorderBrush="Transparent"
+                            ToolTipService.ToolTip="More">
+                            <FontIcon FontSize="16" Glyph="&#xE712;" />
+                            <Button.Flyout>
+                                <MenuFlyout>
+                                    <MenuFlyoutItem Click="{x:Bind ViewModel.Rescan}" Text="Look for new devices">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE72C;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                    <MenuFlyoutItem
+                                        Click="{x:Bind ViewModel.StopService}"
+                                        Text="Stop controlling the lights"
+                                        Visibility="{x:Bind ViewModel.CanStopService, Mode=OneWay}">
+                                        <MenuFlyoutItem.Icon>
+                                            <FontIcon Glyph="&#xE71A;" />
+                                        </MenuFlyoutItem.Icon>
+                                    </MenuFlyoutItem>
+                                </MenuFlyout>
+                            </Button.Flyout>
+                        </Button>
+                    </Grid>
+                    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12">
+                        <FontIcon FontSize="16" Glyph="&#xE706;" />
+                        <Slider
+                            Grid.Column="1"
+                            AutomationProperties.Name="Brightness of all lights"
+                            IsEnabled="{x:Bind ViewModel.IsOn, Mode=OneWay}"
+                            Maximum="100"
+                            Value="{x:Bind ViewModel.Brightness, Mode=TwoWay}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <Grid
+                Grid.Column="1"
+                Background="{ThemeResource LayerFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1,1,0,0"
+                ColumnDefinitions="*,Auto"
+                CornerRadius="8,0,0,0"
+                RowDefinitions="Auto,*">
+
+                <StackPanel Grid.ColumnSpan="2">
+                    <InfoBar
+                        Title="Something went wrong"
+                        CornerRadius="0"
+                        IsClosable="False"
+                        IsOpen="{x:Bind ViewModel.HasProblem, Mode=OneWay}"
+                        Message="{x:Bind ViewModel.Problem, Mode=OneWay}"
+                        Severity="Error" />
+                    <InfoBar
+                        Title="{x:Bind ViewModel.Rivals, Mode=OneWay}"
+                        CloseButtonClick="{x:Bind ViewModel.CloseRivalsHint}"
+                        CornerRadius="0"
+                        IsOpen="{x:Bind ViewModel.IsRivalsHintOpen, Mode=OneWay}"
+                        Message="can also control these lights. If they flicker or show wrong colors, turn off the lighting there."
+                        Severity="Warning" />
+                    <InfoBar
+                        Title="Windows"
+                        CloseButtonClick="{x:Bind ViewModel.CloseWindowsLightingHint}"
+                        CornerRadius="0"
+                        IsOpen="{x:Bind ViewModel.IsWindowsLightingHintOpen, Mode=OneWay}"
+                        Message="also controls the keyboard lights. If they do not follow this app, turn off Dynamic Lighting."
+                        Severity="Warning">
+                        <InfoBar.ActionButton>
+                            <Button Click="OnOpenWindowsLighting" Content="Open settings" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                </StackPanel>
+
+                <!-- Middle: the selected device. -->
+                <ContentControl
+                    Grid.Row="1"
+                    HorizontalContentAlignment="Stretch"
+                    VerticalContentAlignment="Stretch"
+                    Content="{x:Bind ViewModel.Page, Mode=OneWay}"
+                    ContentTemplateSelector="{StaticResource PageTemplates}"
+                    IsTabStop="False" />
+
+                <!-- Right: how it is lit. -->
+                <Border
+                    Grid.Row="1"
+                    Grid.Column="1"
+                    Width="348"
+                    BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}"
+                    BorderThickness="1,0,0,0"
+                    Visibility="{x:Bind ViewModel.CanChangeLighting, Mode=OneWay}">
+                    <views:LightingPanel ViewModel="{x:Bind ViewModel.Lighting}" />
+                </Border>
+            </Grid>
+        </Grid>
+
+        <!-- Instead of all that while the service is not running. -->
+        <StackPanel
+            Grid.Row="1"
+            MaxWidth="460"
+            Padding="24"
+            VerticalAlignment="Center"
+            Spacing="12"
+            Visibility="{x:Bind ViewModel.IsServiceMissing, Mode=OneWay}">
+            <FontIcon
+                FontSize="48"
+                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                Glyph="&#xE781;" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                HorizontalTextAlignment="Center"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind ViewModel.MissingTitle, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                HorizontalTextAlignment="Center"
+                Text="It controls the lights in the background, also while this window is closed."
+                TextWrapping="Wrap" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                HorizontalTextAlignment="Center"
+                Text="{x:Bind ViewModel.Problem, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HasProblem, Mode=OneWay}" />
+            <Button
+                Margin="0,8,0,0"
+                HorizontalAlignment="Center"
+                Click="OnStartService"
+                Content="Start"
+                Style="{StaticResource AccentButtonStyle}"
+                Visibility="{x:Bind views:Ui.HiddenIf(ViewModel.IsStarting), Mode=OneWay}" />
+            <ProgressRing IsActive="{x:Bind ViewModel.IsStarting, Mode=OneWay}" />
+        </StackPanel>
+    </Grid>
+</Window>

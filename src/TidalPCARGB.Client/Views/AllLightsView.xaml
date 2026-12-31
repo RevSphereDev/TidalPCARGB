@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TidalPCARGB.Client.Views.AllLightsView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TidalPCARGB.Client.Controls"
+    xmlns:vm="using:TidalPCARGB.Client.ViewModels">
+
+    <Grid RowDefinitions="Auto,*" RowSpacing="12">
+        <StackPanel Padding="24,20,24,0">
+            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="All lights" />
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Subtitle, Mode=OneWay}" />
+        </StackPanel>
+
+        <!-- A click opens the page of the device. -->
+        <ListView
+            Grid.Row="1"
+            Padding="12,0,12,12"
+            IsItemClickEnabled="True"
+            ItemClick="OnDeviceClick"
+            ItemsSource="{x:Bind ViewModel.Devices, Mode=OneWay}"
+            SelectionMode="None">
+            <ListView.ItemContainerStyle>
+                <Style BasedOn="{StaticResource DefaultListViewItemStyle}" TargetType="ListViewItem">
+                    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                    <Setter Property="Padding" Value="12,8,12,12" />
+                </Style>
+            </ListView.ItemContainerStyle>
+            <ListView.ItemTemplate>
+                <DataTemplate x:DataType="vm:DeviceViewModel">
+                    <StackPanel Spacing="8">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+                            <FontIcon FontSize="16" Glyph="{x:Bind Glyph}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="{x:Bind Name, Mode=OneWay}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="2"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource SecondaryTextStyle}"
+                                Text="{x:Bind Subtitle, Mode=OneWay}" />
+                        </Grid>
+                        <Border Style="{StaticResource StageStyle}">
+                            <controls:LedPreview LedColors="{x:Bind Colors, Mode=OneWay}" Leds="{x:Bind Drawing, Mode=OneWay}" />
+                        </Border>
+                    </StackPanel>
+                </DataTemplate>
+            </ListView.ItemTemplate>
+        </ListView>
+    </Grid>
+</UserControl>

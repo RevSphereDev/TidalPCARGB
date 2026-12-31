@@ -1,0 +1,12 @@
+{
+  "driver": "ite8297",
+  "name": "X570 AORUS PRO WIFI",
+  "board": "X570 AORUS PRO WIFI",
+  "zones": [
+    { "id": "back-io", "name": "Back I/O cover", "output": 0 },
+    { "id": "pcie", "name": "PCIe area", "output": 3 },
+    { "id": "led-cpu", "name": "12 V header LED_CPU", "output": 1 },
+    { "id": "led-c", "name": "12 V header LED_C", "output": 4 }
+  ],
+  "confirmedBy": 1
+}

@@ -1,0 +1,7 @@
+{
+  "driver": "gigabyte-gpu",
+  "name": "Gigabyte RX 7700 XT Gaming OC",
+  "pci": "1002:747E:1458:2414",
+  "i2cAddress": "62",
+  "confirmedBy": 1
+}

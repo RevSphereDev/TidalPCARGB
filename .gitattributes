@@ -1,0 +1,6 @@
+# Text files have Windows line endings on every PC, whatever its git settings are.
+* text=auto eol=crlf
+# Bash cannot run scripts with Windows line endings.
+*.sh text eol=lf
+*.ico binary
+*.png binary

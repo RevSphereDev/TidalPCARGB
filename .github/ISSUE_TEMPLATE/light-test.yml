@@ -1,0 +1,20 @@
+name: Result of a light test
+description: Tell us whether your device works
+title: "Light test: "
+labels: ["light test"]
+body:
+  - type: markdown
+    attributes:
+      value: In the app, open your device and click **Test the lights**. Good results are just as useful as bad ones.
+  - type: textarea
+    id: result
+    attributes:
+      label: Result
+      description: Copied from the app
+    validations:
+      required: true
+  - type: textarea
+    id: comment
+    attributes:
+      label: What did you see?
+      description: Only if something was wrong, for example "red and green are swapped"

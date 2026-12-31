@@ -1,0 +1,28 @@
+# A tag such as v0.3.0 makes the setup file and a draft of a release. A person publishes the draft.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-2025-vs2026
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build, test and make the setup file
+        shell: pwsh
+        run: ./Installer/BuildAndPackage.ps1
+      - name: Make a draft release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          setup="Installer/Output/TidalPCARGB-Setup-${GITHUB_REF_NAME#v}.exe"
+          [ -f "$setup" ] || { echo "The tag does not match the version of the app"; exit 1; }
+          (cd Installer/Output && sha256sum "$(basename "$setup")" > SHA256.txt)
+          gh release create "$GITHUB_REF_NAME" "$setup" Installer/Output/SHA256.txt --draft --generate-notes --title "TidalPCARGB ${GITHUB_REF_NAME#v}"

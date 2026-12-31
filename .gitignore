@@ -1,0 +1,20 @@
+# Build output
+/build/
+/Installer/Output/
+[Bb]in/
+[Oo]bj/
+*.user
+*.aps
+*.ipch
+
+# Visual Studio
+.vs/
+*.VC.db
+*.VC.opendb
+
+# NuGet
+*.nupkg
+/packages/
+
+# Logs
+*.log

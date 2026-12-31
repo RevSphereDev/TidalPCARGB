@@ -1,0 +1,23 @@
+name: Something does not work
+description: Report a problem with the app or the service
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of TidalPCARGB
+      placeholder: 0.3.0
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: "The end of `C:\\ProgramData\\TidalPCARGB\\service.log`. Read it before you paste it: everybody can see it here."
+      render: text

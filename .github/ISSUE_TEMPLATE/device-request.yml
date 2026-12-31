@@ -1,0 +1,33 @@
+name: Request a device
+description: Ask for support for a device
+title: "Device: "
+labels: ["device request"]
+body:
+  - type: input
+    id: model
+    attributes:
+      label: Exact name of the device
+      placeholder: ASUS TUF Gaming K3 Gen II
+    validations:
+      required: true
+  - type: textarea
+    id: hardware-id
+    attributes:
+      label: Hardware IDs
+      description: |
+        Device Manager > your device > Details > Hardware Ids. Only the part with VID and PID, or VEN, DEV and SUBSYS.
+        For a motherboard or a graphics card, also paste the text that `TidalPCARGB.Service.exe --list` shows.
+      placeholder: USB\VID_0B05&PID_1B30
+    validations:
+      required: true
+  - type: input
+    id: other
+    attributes:
+      label: Which other program can control its lights?
+      placeholder: Armoury Crate, OpenRGB
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Help
+      options:
+        - label: I can test new versions on this device

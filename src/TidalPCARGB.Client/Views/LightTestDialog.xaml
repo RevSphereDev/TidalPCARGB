@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ContentDialog
+    x:Class="TidalPCARGB.Client.Views.LightTestDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="{x:Bind ViewModel.Title}"
+    CloseButtonText="{x:Bind ViewModel.CloseText, Mode=OneWay}"
+    Closed="OnClosed"
+    Opened="OnOpened"
+    Style="{StaticResource DefaultContentDialogStyle}">
+
+    <Grid Width="420">
+        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsRunning, Mode=OneWay}">
+            <TextBlock Style="{StaticResource SecondaryTextStyle}" Text="{x:Bind ViewModel.Progress, Mode=OneWay}" />
+            <TextBlock
+                AutomationProperties.LiveSetting="Assertive"
+                Style="{StaticResource SubtitleTextBlockStyle}"
+                Text="{x:Bind ViewModel.Question, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <TextBlock Text="Look at the real lights, not at the picture in the app." TextWrapping="Wrap" />
+            <StackPanel
+                Margin="0,8,0,0"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button MinWidth="96" Click="{x:Bind ViewModel.Yes}" Content="Yes" />
+                <Button MinWidth="96" Click="{x:Bind ViewModel.No}" Content="No" />
+                <Button
+                    Click="{x:Bind ViewModel.Empty}"
+                    Content="Nothing is connected"
+                    Visibility="{x:Bind ViewModel.CanBeEmpty, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+
+        <StackPanel Spacing="12" Visibility="{x:Bind ViewModel.IsDone, Mode=OneWay}">
+            <TextBlock Style="{StaticResource SubtitleTextBlockStyle}" Text="{x:Bind ViewModel.Result, Mode=OneWay}" />
+            <TextBlock Text="This is the whole result. Nothing was sent." TextWrapping="Wrap" />
+            <TextBox
+                MaxHeight="240"
+                AcceptsReturn="True"
+                AutomationProperties.Name="Result of the light test"
+                IsReadOnly="True"
+                ScrollViewer.VerticalScrollBarVisibility="Auto"
+                Text="{x:Bind ViewModel.Report, Mode=OneWay}"
+                TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Click="OnCopy" Content="Copy result" />
+                <Button
+                    Click="OnSend"
+                    Content="Send result with GitHub"
+                    ToolTipService.ToolTip="Opens GitHub in the browser. You can read it there again before you send it."
+                    Visibility="{x:Bind ViewModel.CanSend, Mode=OneWay}" />
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</ContentDialog>

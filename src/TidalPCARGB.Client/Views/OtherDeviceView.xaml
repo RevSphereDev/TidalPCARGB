@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="TidalPCARGB.Client.Views.OtherDeviceView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel
+        MaxWidth="460"
+        Padding="24"
+        VerticalAlignment="Center"
+        Spacing="12">
+        <FontIcon
+            HorizontalAlignment="Center"
+            FontSize="48"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Glyph="{x:Bind ViewModel.Glyph, Mode=OneWay}" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+            Text="{x:Bind ViewModel.Name, Mode=OneWay}" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            HorizontalTextAlignment="Center"
+            Style="{StaticResource SubtitleTextBlockStyle}"
+            Text="{x:Bind ViewModel.Device.Title, Mode=OneWay}"
+            TextWrapping="Wrap" />
+        <TextBlock
+            HorizontalAlignment="Center"
+            HorizontalTextAlignment="Center"
+            Text="{x:Bind ViewModel.Device.Message, Mode=OneWay}"
+            TextWrapping="Wrap" />
+
+        <Button
+            Margin="0,8,0,0"
+            HorizontalAlignment="Center"
+            Click="OnTurnOn"
+            Content="Turn on this device"
+            Style="{StaticResource AccentButtonStyle}"
+            Visibility="{x:Bind ViewModel.CanTurnOn, Mode=OneWay}" />
+        <Button
+            Margin="0,8,0,0"
+            HorizontalAlignment="Center"
+            Click="OnTurnOnMemory"
+            Content="Turn on memory lighting"
+            Style="{StaticResource AccentButtonStyle}"
+            Visibility="{x:Bind ViewModel.CanTurnOnMemory, Mode=OneWay}" />
+    </StackPanel>
+</UserControl>
