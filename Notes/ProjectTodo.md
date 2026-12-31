@@ -16,7 +16,7 @@ A **C++ Windows service** talks to the hardware. A **WinUI 3 client** is the int
 2. The rest of [Check by eye](#check-by-eye): the number of LEDs on the strips and the zone names.
 3. After the next restart of the PC: do all lights start by themselves, also the memory?
 
-**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. Step 2 is nearly done: the repo on GitHub is private, and release 0.3.1 is a draft. Missing: your light test on the real devices, and your OK to make it public.
+**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo and release 0.3.1 are public. Next: effects as scripts (step 3).
 
 **Later:** use less processor time for the memory and the graphics card (Phases 7 and 8).
 
@@ -35,7 +35,7 @@ The app is in the Start menu. The lights start with Windows and keep running whe
 
 | What | Where |
 |---|---|
-| Git repository | `github.com/RevSphereDev/TidalPCARGB`, branch `main` (private for now). Older history: only on the local git server |
+| Git repository | `github.com/RevSphereDev/TidalPCARGB`, branch `main` (public). Older history: only on the local git server |
 | Installed program | `C:\Program Files\RevSphereDev\TidalPCARGB`, remove it in the Windows settings under Installed apps. A PC that had 0.3.0 or older keeps its old folder `TidalWaveDev` |
 | Settings and log, started from the app | `%LOCALAPPDATA%\TidalPCARGB` |
 | Settings and log, as a Windows service | `%ProgramData%\TidalPCARGB` |
@@ -218,7 +218,7 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] The result can be copied
 - [x] "Send result" opens a filled-in GitHub form. It works for everybody once the repo is public
 - [x] Version 0.3.1 from GitHub is installed on this PC, as an update of 0.3.0. All four devices answer, and the settings are unchanged (2026-12-31)
-- [ ] **You:** do the light test on the real devices
+- [x] **You:** do the light test on the real devices: all right (2026-12-31)
 
 ### Step 2 - Public GitHub repo and first release
 - [x] You are signed in to GitHub on this PC, account `RevSphereDev` (2026-12-31)
@@ -228,11 +228,11 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] README, guide for contributors, forms (device request, test result, bug), checklist for pull requests. Written, not seen on GitHub yet
 - [x] GitHub Actions builds and runs all tests, in Debug and Release (`.github/workflows/build.yml`), about 5 minutes (2026-12-31)
 - [x] A tag like `v0.3.1` makes a draft release with the setup file (`release.yml`). 0.3.1 is there as a draft (2026-12-31)
-- [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). It is **private** until you say OK
+- [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). Before it became public, all of it was searched for private data
 - [x] Public name of the account, the authors and the publisher in the installer: `RevSphereDev`
-- [ ] Make the repo public. **Only after your OK**
+- [x] The repo is public (2026-12-31)
 - [x] The address of the repo is in `src/TidalPCARGB.Client/Services/GitHub.cs`, and the labels for the forms exist
-- [ ] First release with the setup file. It is not signed, so Windows shows a warning. SignPath signs open source programs for free
+- [x] First release with the setup file: 0.3.1 (2026-12-31). It is not signed, so Windows shows a warning. SignPath signs open source programs for free
 - [ ] The app tells when there is a new version
 - [ ] A script counts the test results per device, one vote per GitHub account, and opens a pull request. You decide by merging it
 
