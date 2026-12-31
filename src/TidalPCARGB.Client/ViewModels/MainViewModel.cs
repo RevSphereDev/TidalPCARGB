@@ -9,9 +9,12 @@ namespace TidalPCARGB.Client.ViewModels;
 public sealed partial class MainViewModel : ObservableObject, IDisposable
 {
     private const string WindowsLightingHint = "windows lighting";
+    private const string AllUpdatesHint = "new versions"; // Closed: the user does not want to hear about them.
     private static readonly string[] KindOrder = ["motherboard", "graphicsCard", "memory", "keyboard", "mouse"];
 
     private readonly ServiceClient _service = new(PipeName);
+    private readonly Updates _updates = new(InstalledVersion, UpdatesAddress);
+    private readonly CancellationTokenSource _closed = new();
     private readonly DispatcherQueue _ui;
     private readonly PageGroup _lit = new("Lights");
     private readonly PageGroup _unlit = new("Not lit");
@@ -37,7 +40,17 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         _service.Changed += () => _ui.TryEnqueue(Reload);
         _service.FrameReceived += OnFrameReceived;
         _service.Start();
+        _ = LookForUpdatesAsync();
     }
+
+    private static Version InstalledVersion => typeof(MainViewModel).Assembly.GetName().Version!;
+
+    // To try the message without a new release: TIDAL_UPDATES=address of an answer like that of GitHub.
+    private static Uri UpdatesAddress =>
+#if DEBUG
+        Environment.GetEnvironmentVariable("TIDAL_UPDATES") is { Length: > 0 } address ? new Uri(address) :
+#endif
+        Updates.LatestRelease;
 
     // To try the window without touching the real lights: TIDAL_PIPE=name of the pipe of another service.
     private static string PipeName =>
@@ -102,6 +115,33 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
     [ObservableProperty]
     public partial bool IsWindowsLightingHintOpen { get; private set; }
 
+    /// <summary>A newer version of this app, for example "0.5.0", or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UpdateTitle), nameof(IsUpdateHintOpen))]
+    public partial string NewVersion { get; private set; } = "";
+
+    public string UpdateTitle => $"Version {NewVersion} is available";
+
+    public string UpdateMessage => $"You have {InstalledVersion.ToString(3)}. Your settings stay when you update.";
+
+    public bool IsUpdateHintOpen => NewVersion.Length > 0 && !ClosedHints.Contains(UpdateHint);
+
+    /// <summary>Without this, the app never asks GitHub.</summary>
+    public bool LooksForUpdates
+    {
+        get => !ClosedHints.Contains(AllUpdatesHint);
+        set
+        {
+            if (value == LooksForUpdates) return;
+            if (value) ClosedHints.Remove(AllUpdatesHint);
+            else ClosedHints.Add(AllUpdatesHint);
+            OnPropertyChanged();
+            _ = AskForUpdateAsync();
+        }
+    }
+
+    private string UpdateHint => $"version {NewVersion}"; // Comes back for the version after that.
+
     private string RivalsHint => $"rivals: {Rivals}"; // Comes back when yet another program is found.
 
     public bool CanChangeLighting => IsConnected && Page is AllLightsViewModel or DeviceViewModel;
@@ -132,13 +172,45 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
 
     public void CloseRivalsHint() => ClosedHints.Add(RivalsHint);
 
+    public void CloseUpdateHint()
+    {
+        ClosedHints.Add(UpdateHint);
+        OnPropertyChanged(nameof(IsUpdateHintOpen));
+    }
+
     public void CloseWindowsLightingHint() => ClosedHints.Add(WindowsLightingHint);
 
     public void StopService() => _service.StopService();
 
     public void Rescan() => _service.Rescan();
 
-    public void Dispose() => _service.Dispose();
+    public void Dispose()
+    {
+        _closed.Cancel();
+        _updates.Dispose();
+        _service.Dispose();
+    }
+
+    // Now, and once a day while the window stays open.
+    private async Task LookForUpdatesAsync()
+    {
+        using var timer = new PeriodicTimer(TimeSpan.FromDays(1));
+        try
+        {
+            do await AskForUpdateAsync();
+            while (await timer.WaitForNextTickAsync(_closed.Token));
+        }
+        catch (OperationCanceledException)
+        {
+            // The window was closed.
+        }
+    }
+
+    private async Task AskForUpdateAsync()
+    {
+        var newest = LooksForUpdates ? await _updates.FindNewerAsync() : null;
+        NewVersion = LooksForUpdates && newest is not null ? newest.ToString() : ""; // It can be turned off while waiting.
+    }
 
     private void OnConnected(HelloReply hello)
     {

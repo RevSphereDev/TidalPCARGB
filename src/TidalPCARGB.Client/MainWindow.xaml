@@ -118,6 +118,7 @@
                                             <FontIcon Glyph="&#xE72C;" />
                                         </MenuFlyoutItem.Icon>
                                     </MenuFlyoutItem>
+                                    <ToggleMenuFlyoutItem IsChecked="{x:Bind ViewModel.LooksForUpdates, Mode=TwoWay}" Text="Tell me about new versions" />
                                     <MenuFlyoutItem
                                         Click="{x:Bind ViewModel.StopService}"
                                         Text="Stop controlling the lights"
@@ -175,6 +176,17 @@
                         Severity="Warning">
                         <InfoBar.ActionButton>
                             <Button Click="OnOpenWindowsLighting" Content="Open settings" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+                    <InfoBar
+                        Title="{x:Bind ViewModel.UpdateTitle, Mode=OneWay}"
+                        CloseButtonClick="{x:Bind ViewModel.CloseUpdateHint}"
+                        CornerRadius="0"
+                        IsOpen="{x:Bind ViewModel.IsUpdateHintOpen, Mode=OneWay}"
+                        Message="{x:Bind ViewModel.UpdateMessage}"
+                        Severity="Informational">
+                        <InfoBar.ActionButton>
+                            <Button Click="OnOpenDownloadPage" Content="Open the download page" />
                         </InfoBar.ActionButton>
                     </InfoBar>
                 </StackPanel>

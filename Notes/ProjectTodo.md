@@ -9,14 +9,14 @@ A **C++ Windows service** talks to the hardware. A **WinUI 3 client** is the int
 
 ## Where we are
 
-**Now (2026-12-31):** Version 0.4.0 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
+**Now (2026-12-31):** Version 0.4.1 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
 
 **Waiting on you:**
 1. Look at the real lights: Tide with the color of the CPU temperature, Music bars and Music pulse. Is the CPU temperature in the app the same as in HWiNFO?
 2. The rest of [Check by eye](#check-by-eye): the number of LEDs on the strips and the zone names.
 3. After the next restart of the PC: do all lights start by themselves, also the memory?
 
-**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo and release 0.3.1 are public. Effects as scripts (step 3) are installed here with version 0.4.0. They look right on the real lights. Next: publish 0.4.0 on GitHub.
+**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo is public, and every new version is released there. Effects as scripts (step 3) are installed here with version 0.4.0. They look right on the real lights. Since 0.4.1 the app tells about new versions. Next: more sources (step 4).
 
 **Later:** use less processor time for the memory and the graphics card (Phases 7 and 8).
 
@@ -229,13 +229,13 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] Animated picture of the app in the README (`docs/app.gif`), recorded with the demo devices (2026-12-31)
 - [x] README, guide for contributors, forms (device request, test result, bug), checklist for pull requests. Written, not seen on GitHub yet
 - [x] GitHub Actions builds and runs all tests, in Debug and Release (`.github/workflows/build.yml`), about 5 minutes (2026-12-31)
-- [ ] Automatic release (`release.yml`): when the version on `main` is new, GitHub builds, tests and publishes it. Written, the first real try is the next version. Release 0.3.1 was still made with a tag
+- [x] Automatic release (`release.yml`): when the version on `main` is new, GitHub builds, tests and publishes it. First used for 0.4.0 (2026-12-31)
 - [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). Before it became public, all of it was searched for private data
 - [x] Public name of the account, the authors and the publisher in the installer: `RevSphereDev`
 - [x] The repo is public (2026-12-31)
 - [x] The address of the repo is in `src/TidalPCARGB.Client/Services/GitHub.cs`, and the labels for the forms exist
 - [x] First release with the setup file: 0.3.1 (2026-12-31). It is not signed, so Windows shows a warning. SignPath signs open source programs for free
-- [ ] The app tells when there is a new version
+- [x] The app tells when there is a new version, with a button to the download page. It asks GitHub when it opens and once a day after that. Can be turned off under **...** (tested in the demo with a pretend release, 2026-12-31). Comes with 0.4.1
 - [ ] A script counts the test results per device, one vote per GitHub account, and opens a pull request. You decide by merging it
 
 ### Step 3 - Effects from contributors

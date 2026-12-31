@@ -45,6 +45,8 @@ public sealed partial class MainWindow : Window
     private async void OnOpenWindowsLighting(object sender, RoutedEventArgs e) =>
         await Launcher.LaunchUriAsync(DynamicLighting.SettingsPage);
 
+    private async void OnOpenDownloadPage(object sender, RoutedEventArgs e) => await Launcher.LaunchUriAsync(Updates.DownloadPage);
+
     [DllImport("user32.dll")]
     private static extern uint GetDpiForWindow(nint window);
 }

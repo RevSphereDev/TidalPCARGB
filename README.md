@@ -35,6 +35,8 @@ Windows 10 (2004 or later) or Windows 11, 64 bit.
 
 Download the setup file from [Releases](../../releases) and run it. It is not signed yet, so Windows shows a warning. Only download it from this page.
 
+The app tells you when there is a new version. For that it asks GitHub when you open it, and once a day while it is open. It sends only its own name and version. To turn this off, click **...** at the bottom left.
+
 Turn off the lighting in other RGB programs (Armoury Crate, RGB Fusion, iCUE and others). Two programs that control the same lights make them flicker.
 
 ## Test your lights

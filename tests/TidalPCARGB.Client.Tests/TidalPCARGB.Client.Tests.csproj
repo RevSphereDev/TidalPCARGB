@@ -19,6 +19,7 @@
     <Compile Include="..\..\src\TidalPCARGB.Client\Services\Outbox.cs" Link="Client\Outbox.cs" />
     <Compile Include="..\..\src\TidalPCARGB.Client\Services\Protocol.cs" Link="Client\Protocol.cs" />
     <Compile Include="..\..\src\TidalPCARGB.Client\Services\ServiceClient.cs" Link="Client\ServiceClient.cs" />
+    <Compile Include="..\..\src\TidalPCARGB.Client\Services\Updates.cs" Link="Client\Updates.cs" />
     <Compile Include="..\..\src\TidalPCARGB.Client\ViewModels\*.cs" Exclude="..\..\src\TidalPCARGB.Client\ViewModels\MainViewModel.cs" LinkBase="Client" />
   </ItemGroup>
 

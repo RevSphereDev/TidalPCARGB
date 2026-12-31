@@ -12,7 +12,16 @@ public static class ClosedHints
 
     public static void Add(string hint)
     {
-        if (!Hints.Add(hint)) return;
+        if (Hints.Add(hint)) Save();
+    }
+
+    public static void Remove(string hint)
+    {
+        if (Hints.Remove(hint)) Save();
+    }
+
+    private static void Save()
+    {
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
@@ -20,7 +29,7 @@ public static class ClosedHints
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
-            // Then the hint comes back after the next start.
+            // Then it is forgotten after the next start.
         }
     }
 
