@@ -137,3 +137,13 @@ TEST(Settings_file_is_saved_and_a_damaged_one_is_kept)
     CHECK(!std::filesystem::exists(file));
     CHECK(std::filesystem::exists(folder.path / "sub" / "settings.json.damaged"));
 }
+
+TEST(Settings_keep_scripts_by_their_name)
+{
+    const ZoneSettings light{.effect = EffectId::Script, .script = "my-fire-2"};
+    CHECK_EQUAL(ToJson(light)["effect"].get<std::string>(), "script:my-fire-2");
+    CHECK(ZoneSettingsFromJson(ToJson(light), {}) == light);
+    for (const char* wrong : {"script", "script:", "script:../x", "script:Fire", "Script:fire"}) {
+        CHECK(ZoneSettingsFromJson({{"effect", wrong}}, {}).effect == EffectId::Tide);
+    }
+}

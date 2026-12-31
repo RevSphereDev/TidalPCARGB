@@ -29,8 +29,18 @@
     <Import Project="..\Native.props" />
   </ImportGroup>
   <ItemGroup>
-    <ClCompile Include="common\*.cpp;hal\*.cpp;devices\*.cpp;engine\*.cpp;ipc\*.cpp" />
-    <ClInclude Include="common\*.h;hal\*.h;devices\*.h;engine\*.h;ipc\*.h" />
+    <ClCompile Include="common\*.cpp;hal\*.cpp;devices\*.cpp;engine\*.cpp;ipc\*.cpp;scripts\*.cpp" />
+    <ClInclude Include="common\*.h;hal\*.h;devices\*.h;engine\*.h;ipc\*.h;scripts\*.h" />
+    <!-- The script language, from others, so with other rules. Always optimized: otherwise a script that nests
+         its calls deeply needs more stack than there is. -->
+    <ClCompile Include="third_party\lua\*.c">
+      <WarningLevel>TurnOffAllWarnings</WarningLevel>
+      <SDLCheck>false</SDLCheck>
+      <Optimization>MaxSpeed</Optimization>
+      <BasicRuntimeChecks>Default</BasicRuntimeChecks>
+      <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+      <PreprocessorDefinitions>_CRT_SECURE_NO_WARNINGS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+    </ClCompile>
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>

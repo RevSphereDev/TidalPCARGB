@@ -14,6 +14,9 @@ public sealed class EffectViewModel(EffectInfo info)
 
     public string Name => Info.Name;
 
+    /// <summary>For the pointer on it: who made it, or what is wrong.</summary>
+    public string Hint => Info.Problem.Length > 0 ? Info.Problem : Info.Author.Length > 0 ? $"{Name} by {Info.Author}" : Name;
+
     public override string ToString() => Name;
 
     /// <summary>A little strip that shows what the effect looks like.</summary>
@@ -32,6 +35,7 @@ public sealed class EffectViewModel(EffectInfo info)
         "bars" => "0024E60047F3002D68006AAF00313E007E7E00382E006644",
         "pulse" => "1A10004D3000B37000FFC040FFC040B370004D30001A1000",
         "custom" => "FF0000FF0000FFB400FFFFFFFFFFFF00C8FF0050FF0050FF",
+        _ when info.Preview.Length == 6 * Dots => info.Preview,
         _ => "000000000000000000000000000000000000000000000000",
     });
 }
@@ -54,6 +58,7 @@ public sealed partial class ColorSlot(int index, string name) : ObservableObject
 /// <summary>Shows and changes how the selected zones are lit.</summary>
 public sealed partial class LightingViewModel(ServiceClient service) : ObservableObject
 {
+    private const string ScriptPrefix = "script:";
     private const int SilentFrames = 40; // About 2 seconds. Shorter pauses are part of the music.
 
     private string _device = "";
@@ -145,11 +150,25 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
     /// <summary>Custom colors belong to the LEDs of one zone, so they cannot be copied to others.</summary>
     public bool CanUseEverywhere => _device != "*" && SelectedEffect is not null && !IsCustom;
 
+    /// <summary>Why the lights show another effect than the selected one, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEffectProblem))]
+    public partial string EffectProblem { get; private set; } = "";
+
+    public bool HasEffectProblem => EffectProblem.Length > 0;
+
+    /// <summary>Where users put their own effects, or empty.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasEffectsFolder))]
+    public partial string EffectsFolder { get; set; } = "";
+
+    public bool HasEffectsFolder => EffectsFolder.Length > 0;
+
     /// <summary>For example "Tide by CPU temperature".</summary>
     public string Describe(LightState light)
     {
         var effect = Effects.FirstOrDefault(effect => effect.Info.Id == light.Effect);
-        if (effect is null) return light.Effect;
+        if (effect is null) return light.Effect.StartsWith(ScriptPrefix) ? "Missing effect" : light.Effect;
         var usesOwnColors = effect.Info.Colors == 0 || light.Follow.Length == 0;
         return usesOwnColors ? effect.Name : $"{effect.Name} by {FindSource(light.Follow).InText}";
     }
@@ -198,6 +217,7 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
         var effect = Effects.FirstOrDefault(effect => effect.Info.Id == light.Effect);
         SelectedEffect = _zones.All(zone => zone.Light.Effect == light.Effect) ? effect : null;
         IsMixed = _zones.Any(zone => !LooksLike(zone.Light, light, effect?.Info));
+        EffectProblem = FindEffectProblem(light.Effect, effect?.Info);
         Speed = light.Speed;
         Brightness = light.Brightness;
         IsReversed = light.Reverse;
@@ -205,6 +225,15 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
         ShowScale(light);
         SetPaintColor();
         _loading = false;
+    }
+
+    private string FindEffectProblem(string id, EffectInfo? effect)
+    {
+        const string Instead = "The lights show the Tide instead.";
+        if (_zones.Any(zone => zone.Light.Effect != id)) return "";
+        if (effect is { Problem.Length: > 0 }) return $"{Instead} {effect.Problem}";
+        return effect is null && id.StartsWith(ScriptPrefix)
+            ? $"The effect \"{id[ScriptPrefix.Length..]}\" is not on this PC any more. {Instead}" : "";
     }
 
     public void SetColor(ColorSlot slot, Color color)

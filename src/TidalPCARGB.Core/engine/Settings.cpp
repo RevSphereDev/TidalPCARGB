@@ -72,7 +72,8 @@ std::string DumpJson(const json& value, int indent)
 
 json ToJson(const ZoneSettings& settings)
 {
-    json result{{"effect", GetEffect(settings.effect).key},
+    const bool isScript = settings.effect == EffectId::Script;
+    json result{{"effect", isScript ? std::string(kScriptPrefix) + settings.script : GetEffect(settings.effect).key},
                 {"colors", ToJson(settings.colors)},
                 {"speed", settings.speed},
                 {"brightness", settings.brightness},
@@ -95,7 +96,14 @@ ZoneSettings ZoneSettingsFromJson(const json& value, ZoneSettings base)
     if (!value.is_object()) return base;
 
     if (const auto effect = value.find("effect"); effect != value.end() && effect->is_string()) {
-        if (const auto id = ParseEffect(effect->get_ref<const std::string&>())) base.effect = *id;
+        const std::string_view key = effect->get_ref<const std::string&>();
+        if (const auto id = ParseEffect(key)) {
+            base.effect = *id;
+        } else if (key.starts_with(kScriptPrefix) && IsScriptId(key.substr(kScriptPrefix.size()))) {
+            // Also when there is no such script: it can come back.
+            base.effect = EffectId::Script;
+            base.script = key.substr(kScriptPrefix.size());
+        }
     }
     if (std::vector<Rgb> colors = ReadColors(value, "colors"); !colors.empty()) base.colors = std::move(colors);
     if (const auto custom = value.find("custom"); custom != value.end() && custom->is_string()) {

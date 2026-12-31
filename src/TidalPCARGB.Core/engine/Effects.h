@@ -11,7 +11,7 @@
 
 namespace tidal {
 
-enum class EffectId { Off, Static, Breathing, Cycle, Rainbow, Tide, Comet, Twinkle, Bars, Pulse, Custom };
+enum class EffectId { Off, Static, Breathing, Cycle, Rainbow, Tide, Comet, Twinkle, Bars, Pulse, Custom, Script };
 
 struct EffectInfo {
     EffectId id;
@@ -23,9 +23,14 @@ struct EffectInfo {
     bool sound = false;    // Moves with the music
 };
 
-std::span<const EffectInfo> AllEffects();
-const EffectInfo& GetEffect(EffectId id);
+std::span<const EffectInfo> AllEffects(); // Without scripts, see ScriptEffects.h
+const EffectInfo& GetEffect(EffectId id); // For a script only a placeholder
 std::optional<EffectId> ParseEffect(std::string_view key);
+
+// In the settings and for the client, a script is "script:" and its ID.
+inline constexpr std::string_view kScriptPrefix = "script:";
+inline constexpr int kMaxScriptColors = 2;
+bool IsScriptId(std::string_view id); // 1 to 40 small letters, digits and "-"
 
 inline constexpr std::string_view kFollowSound = "sound";
 
@@ -37,6 +42,7 @@ struct ZoneSettings {
     int brightness = 100; // 0 to 100
     bool reverse = false;
     std::vector<Rgb> custom; // One color per LED, for EffectId::Custom
+    std::string script;      // ID of the script, for EffectId::Script
 
     // What decides on the color: kFollowSound, the ID of a temperature sensor, or empty for the colors above.
     // The color then moves along `scale`: from cool to hot, or from quiet to loud.
@@ -50,9 +56,6 @@ struct ZoneSettings {
 
 // How often an effect repeats per second at this speed: once in 20 seconds at 1, once a second at 100.
 double CyclesPerSecond(int speed);
-
-// Whether the colors come from the music or a temperature. Effects without colors never follow anything.
-bool FollowsSomething(const ZoneSettings& settings);
 
 // Sets the colors to a place on the scale: 0 is its first color and 1 its last.
 void UseScaleColor(ZoneSettings& settings, double place);

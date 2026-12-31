@@ -19,3 +19,7 @@ This permission is only for the app. It does not cover the lighting service (`sr
 ## Code from other GPL projects
 
 Code from a project with a compatible license, such as OpenRGB (GPL-2.0-or-later), may only go into the **service**, never into the app, because its authors did not give the permission above. Keep the original copyright and license lines, and say where the code comes from.
+
+## Lua
+
+The service contains the script language [Lua](https://www.lua.org/) 5.4.9, Copyright (C) 1994-2026 Lua.org, PUC-Rio, under the MIT license. The text is in `src/TidalPCARGB.Core/third_party/lua/LICENSE.txt`.

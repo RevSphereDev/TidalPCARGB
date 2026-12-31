@@ -1,4 +1,5 @@
 #include "FakeDevice.h"
+#include "FakeScripts.h"
 #include "FakeSignals.h"
 #include "Test.h"
 #include "engine/SettingsJson.h"
@@ -214,7 +215,8 @@ TEST(Pipe_and_api_work_together)
     FakeSignals signals;
     signals.Set("cpu", 51.5);
     signals.Play({.loudness = 0.25});
-    Api api(engine, directory, signals, {});
+    FakeScripts scripts;
+    Api api(engine, directory, signals, scripts, {});
     PipeServer server(api);
     api.Attach(&server);
     std::string error;

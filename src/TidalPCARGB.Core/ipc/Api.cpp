@@ -110,7 +110,22 @@ json DeviceToJson(const DeviceStatus& device)
             {"zones", std::move(zones)}};
 }
 
-json EffectsToJson()
+// 6 characters per LED
+std::string ColorsToText(const std::vector<Rgb>& colors)
+{
+    constexpr char kDigits[] = "0123456789ABCDEF";
+    std::string text;
+    text.reserve(colors.size() * 6);
+    for (const Rgb color : colors) {
+        for (const uint8_t channel : {color.r, color.g, color.b}) {
+            text += kDigits[channel >> 4];
+            text += kDigits[channel & 0x0F];
+        }
+    }
+    return text;
+}
+
+json EffectsToJson(const ScriptEffects& scripts)
 {
     json effects = json::array();
     for (const EffectInfo& effect : AllEffects()) {
@@ -121,10 +136,22 @@ json EffectsToJson()
                            {"directional", effect.directional},
                            {"sound", effect.sound}});
     }
+    for (const ScriptInfo& script : scripts.List()) {
+        effects.push_back({{"id", std::string(kScriptPrefix) + script.id},
+                           {"name", script.name},
+                           {"author", script.author},
+                           {"colors", script.colors},
+                           {"animated", script.animated},
+                           {"directional", script.directional},
+                           {"sound", script.sound},
+                           {"preview", ColorsToText(script.preview)},
+                           {"problem", script.problem}});
+    }
     return effects;
 }
 
-json StateToJson(const LightingEngine& engine, const DeviceDirectory& directory, Signals& signals)
+json StateToJson(const LightingEngine& engine, const DeviceDirectory& directory, Signals& signals,
+                 const ScriptEffects& scripts)
 {
     const EngineStatus status = engine.Status();
     json devices = json::array();
@@ -150,7 +177,8 @@ json StateToJson(const LightingEngine& engine, const DeviceDirectory& directory,
     }
     return {{"on", status.on},
             {"brightness", status.brightness},
-            {"effects", EffectsToJson()},
+            {"effects", EffectsToJson(scripts)},
+            {"effectsFolder", scripts.Folder()},
             {"sensors", std::move(sensors)},
             {"devices", std::move(devices)},
             {"others", std::move(others)},
@@ -160,21 +188,10 @@ json StateToJson(const LightingEngine& engine, const DeviceDirectory& directory,
 // {"usb-0b05-1b30": ["FF0000FF0000..."]}: one text per zone, 6 characters per LED.
 json ColorsToJson(const std::vector<DeviceColors>& colors)
 {
-    constexpr char kDigits[] = "0123456789ABCDEF";
     json devices = json::object();
     for (const DeviceColors& device : colors) {
         json zones = json::array();
-        for (const std::vector<Rgb>& zone : device.colors) {
-            std::string text;
-            text.reserve(zone.size() * 6);
-            for (const Rgb color : zone) {
-                for (const uint8_t channel : {color.r, color.g, color.b}) {
-                    text += kDigits[channel >> 4];
-                    text += kDigits[channel & 0x0F];
-                }
-            }
-            zones.push_back(std::move(text));
-        }
+        for (const std::vector<Rgb>& zone : device.colors) zones.push_back(ColorsToText(zone));
         devices[device.id] = std::move(zones);
     }
     return devices;
@@ -190,10 +207,12 @@ std::string FrameToText(const std::vector<DeviceColors>& colors, const SignalRea
 
 } // namespace
 
-Api::Api(LightingEngine& engine, DeviceDirectory& devices, Signals& signals, std::function<void()> requestStop)
+Api::Api(LightingEngine& engine, DeviceDirectory& devices, Signals& signals, ScriptEffects& scripts,
+         std::function<void()> requestStop)
     : engine_(engine),
       devices_(devices),
       signals_(signals),
+      scripts_(scripts),
       requestStop_(std::move(requestStop)),
       framePump_([this](std::stop_token stop) { PumpFrames(stop); })
 {
@@ -237,7 +256,7 @@ std::string Api::OnMessage(uint32_t client, std::string_view message)
         if (method == "hello") {
             result = {{"version", kAppVersion}, {"protocol", kProtocolVersion}, {"service", !requestStop_}};
         } else if (method == "getState") {
-            result = StateToJson(engine_, devices_, signals_);
+            result = StateToJson(engine_, devices_, signals_, scripts_);
         } else if (method == "setZone") {
             const json& light = Parameter(params, "light");
             Require(engine_.EditZones(TextParameter(params, "device"), TextParameter(params, "zone"),

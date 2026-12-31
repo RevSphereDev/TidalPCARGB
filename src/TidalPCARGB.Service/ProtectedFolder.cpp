@@ -21,6 +21,10 @@ constexpr const wchar_t* kFolderName = L"TidalPCARGB";
 // Owner: administrators. System and administrators: full access. Users: read. Nothing inherited.
 constexpr const wchar_t* kAccess = L"O:BAD:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;OICI;0x1200A9;;;BU)";
 
+// Users: add files and folders here, but not delete this folder. Read, change and delete what is in it.
+constexpr const wchar_t* kSharedAccess =
+    L"D:P(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)(A;;0x1201BF;;;BU)(A;OICIIO;0x1301BF;;;BU)";
+
 constexpr ACCESS_MASK kChangeRights = FILE_WRITE_DATA | FILE_APPEND_DATA | FILE_DELETE_CHILD | DELETE | WRITE_DAC |
                                       WRITE_OWNER | GENERIC_WRITE | GENERIC_ALL;
 
@@ -52,6 +56,24 @@ bool IsTrusted(PSID sid)
     const bool same = ::EqualSid(sid, installer) != FALSE;
     ::LocalFree(installer);
     return same;
+}
+
+// Also succeeds when it is already there.
+bool CreateFolder(const std::filesystem::path& folder, const wchar_t* access, std::string& error)
+{
+    SECURITY_ATTRIBUTES attributes{.nLength = sizeof(SECURITY_ATTRIBUTES)};
+    if (!::ConvertStringSecurityDescriptorToSecurityDescriptorW(access, SDDL_REVISION_1,
+                                                                &attributes.lpSecurityDescriptor, nullptr)) {
+        error = std::format("Cannot prepare {}: {}", Narrow(folder.wstring()), Win32Message(::GetLastError()));
+        return false;
+    }
+    const UniqueDescriptor descriptor(attributes.lpSecurityDescriptor);
+
+    if (!::CreateDirectoryW(folder.c_str(), &attributes) && ::GetLastError() != ERROR_ALREADY_EXISTS) {
+        error = std::format("Cannot create {}: {}", Narrow(folder.wstring()), Win32Message(::GetLastError()));
+        return false;
+    }
+    return true;
 }
 
 } // namespace
@@ -96,20 +118,14 @@ bool IsProtected(const std::filesystem::path& folder)
     return true;
 }
 
+bool PrepareSharedFolder(const std::filesystem::path& folder, std::string& error)
+{
+    return CreateFolder(folder, kSharedAccess, error);
+}
+
 bool PrepareProtectedFolder(const std::filesystem::path& folder, std::string& error)
 {
-    SECURITY_ATTRIBUTES attributes{.nLength = sizeof(SECURITY_ATTRIBUTES)};
-    if (!::ConvertStringSecurityDescriptorToSecurityDescriptorW(kAccess, SDDL_REVISION_1,
-                                                                &attributes.lpSecurityDescriptor, nullptr)) {
-        error = "Cannot prepare the settings folder: " + Win32Message(::GetLastError());
-        return false;
-    }
-    const UniqueDescriptor descriptor(attributes.lpSecurityDescriptor);
-
-    if (!::CreateDirectoryW(folder.c_str(), &attributes) && ::GetLastError() != ERROR_ALREADY_EXISTS) {
-        error = std::format("Cannot create {}: {}", Narrow(folder.wstring()), Win32Message(::GetLastError()));
-        return false;
-    }
+    if (!CreateFolder(folder, kAccess, error)) return false;
     if (!IsProtected(folder)) {
         error = std::format("{} can be changed by normal users, so it is not safe for a service. Delete that folder",
                             Narrow(folder.wstring()));

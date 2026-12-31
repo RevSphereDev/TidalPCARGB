@@ -22,12 +22,6 @@ Frame ForLeds(Frame frame)
     return frame;
 }
 
-// Whether the colors depend on the music or a temperature.
-bool NeedsSignals(const ZoneSettings& light)
-{
-    return FollowsSomething(light) || GetEffect(light.effect).sound;
-}
-
 void Notify(const std::function<void()>& callback)
 {
     if (callback) callback();
@@ -91,33 +85,42 @@ struct LightingEngine::Worker {
     }
 };
 
+struct LightingEngine::SceneZone {
+    std::string id;
+    std::string name; // With the device, so it is the only one on this PC
+    std::vector<LedInfo> leds;
+    ZoneSettings light;
+    double phase = 0;
+    bool resizable = false;
+    // What the effect needs
+    int colors = 0;
+    bool animated = false;
+    bool sound = false;
+
+    // Whether the colors come from the music or a temperature. Effects without colors never follow anything.
+    bool Follows() const { return colors > 0 && !light.follow.empty(); }
+};
+
 // A copy of all that is needed to draw, so that drawing and sending run without the lock.
 struct LightingEngine::Scene {
-    struct Zone {
-        std::string id;
-        std::vector<LedInfo> leds;
-        ZoneSettings light;
-        double phase = 0;
-        bool resizable = false;
-    };
     uint64_t revision = 0;
     bool enabled = true;
     bool on = true;
     double brightness = 1;
-    std::vector<Zone> zones;
+    std::vector<SceneZone> zones;
     TestPattern test;
     Clock::time_point testUntil{};
 
     bool Animated() const
     {
-        return on && std::ranges::any_of(zones, [](const Zone& zone) {
-            return GetEffect(zone.light.effect).animated || NeedsSignals(zone.light);
+        return on && std::ranges::any_of(zones, [](const SceneZone& zone) {
+            return zone.animated || zone.sound || zone.Follows();
         });
     }
 };
 
-LightingEngine::LightingEngine(Settings settings, Events events, Signals* signals)
-    : events_(std::move(events)), signals_(signals), settings_(std::move(settings))
+LightingEngine::LightingEngine(Settings settings, Events events, Signals* signals, ScriptEffects* scripts)
+    : events_(std::move(events)), signals_(signals), scripts_(scripts), settings_(std::move(settings))
 {
 }
 
@@ -348,6 +351,12 @@ void LightingEngine::SetMemoryEnabled(bool enabled)
     Notify(events_.settingsChanged);
 }
 
+void LightingEngine::ScriptsChanged()
+{
+    const std::scoped_lock lock(mutex_);
+    for (const auto& [id, worker] : workers_) worker->Changed();
+}
+
 void LightingEngine::EnableNewDevice(std::string_view id)
 {
     {
@@ -368,11 +377,25 @@ LightingEngine::Scene LightingEngine::CopyScene(const Worker& worker) const
                 .testUntil = worker.testUntil};
     for (size_t i = 0; i < worker.info.zones.size(); ++i) {
         const ZoneInfo& zone = worker.info.zones[i];
-        scene.zones.push_back({.id = zone.id,
-                               .leds = zone.leds,
-                               .light = saved.zones.find(zone.id)->second.light,
-                               .phase = worker.phases[i],
-                               .resizable = zone.maxLeds > 0});
+        SceneZone added{.id = zone.id,
+                        .name = worker.info.id + "/" + zone.id,
+                        .leds = zone.leds,
+                        .light = saved.zones.find(zone.id)->second.light,
+                        .phase = worker.phases[i],
+                        .resizable = zone.maxLeds > 0};
+        std::optional<ScriptInfo> script;
+        if (added.light.effect == EffectId::Script) {
+            if (scripts_ != nullptr) script = scripts_->Find(added.light.script);
+            if (!script || !script->problem.empty()) {
+                script.reset();
+                added.light.effect = EffectId::Tide; // Better than dark lights
+            }
+        }
+        const EffectInfo& effect = GetEffect(added.light.effect);
+        added.colors = script ? script->colors : effect.colors;
+        added.animated = script ? script->animated : effect.animated;
+        added.sound = script ? script->sound : effect.sound;
+        scene.zones.push_back(std::move(added));
     }
     return scene;
 }
@@ -386,7 +409,7 @@ Frame LightingEngine::Draw(const Scene& scene, Clock::time_point now) const
 
     Frame frame;
     for (size_t i = 0; i < scene.zones.size(); ++i) {
-        const Scene::Zone& zone = scene.zones[i];
+        const SceneZone& zone = scene.zones[i];
         if (testing && scene.test.kind == TestPattern::Kind::Moving) {
             frame.push_back(RenderZone(moving, zone.leds, seconds * CyclesPerSecond(moving.speed)));
         } else if (testing && scene.test.kind == TestPattern::Kind::Blink) {
@@ -396,30 +419,40 @@ Frame LightingEngine::Draw(const Scene& scene, Clock::time_point now) const
         } else if (!scene.on) {
             frame.emplace_back(zone.leds.size(), kBlack);
         } else {
-            const double cycles = zone.phase + seconds * CyclesPerSecond(zone.light.speed);
-            frame.push_back(signals_ != nullptr && NeedsSignals(zone.light)
-                                ? DrawFollowing(zone.light, zone.leds, cycles)
-                                : RenderZone(zone.light, zone.leds, cycles));
+            frame.push_back(DrawZone(zone, seconds));
             for (Rgb& color : frame.back()) color = Scale(color, scene.brightness);
         }
     }
     return frame;
 }
 
-std::vector<Rgb> LightingEngine::DrawFollowing(ZoneSettings light, std::span<const LedInfo> leds, double cycles) const
+std::vector<Rgb> LightingEngine::DrawZone(const SceneZone& zone, double seconds) const
 {
-    const bool toSound = light.follow == kFollowSound;
-    const SoundLevels sound = toSound || GetEffect(light.effect).sound ? signals_->Sound() : SoundLevels{};
-    if (FollowsSomething(light)) {
-        double place = sound.loudness;
-        if (!toSound) {
-            // Cool for as long as the temperature is not known.
-            const double temperature = signals_->Temperature(light.follow).value_or(light.coolAt);
-            place = (temperature - light.coolAt) / std::max(light.hotAt - light.coolAt, 1);
+    ZoneSettings light = zone.light;
+    const double cycles = zone.phase + seconds * CyclesPerSecond(light.speed);
+    SoundLevels sound;
+    if (signals_ != nullptr) {
+        const bool toSound = light.follow == kFollowSound;
+        if (zone.sound || (zone.Follows() && toSound)) sound = signals_->Sound();
+        if (zone.Follows()) {
+            double place = sound.loudness;
+            if (!toSound) {
+                // Cool for as long as the temperature is not known.
+                const double temperature = signals_->Temperature(light.follow).value_or(light.coolAt);
+                place = (temperature - light.coolAt) / std::max(light.hotAt - light.coolAt, 1);
+            }
+            UseScaleColor(light, place);
+            if (zone.colors == 1) light.colors = {light.colors.back()}; // Not the dark one
         }
-        UseScaleColor(light, place);
     }
-    return RenderZone(light, leds, cycles, sound);
+    if (light.effect == EffectId::Script) {
+        if (auto colors = scripts_->Render(light, zone.name, zone.leds, cycles, seconds, sound)) {
+            for (Rgb& color : *colors) color = Scale(color, light.brightness / 100.0);
+            return std::move(*colors);
+        }
+        light.effect = EffectId::Tide; // It has just been stopped.
+    }
+    return RenderZone(light, zone.leds, cycles, sound);
 }
 
 void LightingEngine::SetHealth(Worker& worker, bool responding, bool lost)

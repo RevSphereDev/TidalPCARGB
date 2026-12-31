@@ -1,0 +1,8 @@
+{
+  "name": "Beat wave",
+  "author": "RevSphereDev",
+  "colors": 2,
+  "animated": true,
+  "directional": true,
+  "sound": true
+}

@@ -203,11 +203,8 @@ public sealed partial class MainViewModel : ObservableObject, IDisposable
         IsWindowsLightingHintOpen = DynamicLighting.IsOn && !ClosedHints.Contains(WindowsLightingHint)
             && state.Devices.Any(device => device.Kind is "keyboard" or "mouse");
 
-        if (!Lighting.Effects.Select(effect => effect.Info).SequenceEqual(state.Effects))
-        {
-            Lighting.Effects.Clear();
-            foreach (var effect in state.Effects) Lighting.Effects.Add(new EffectViewModel(effect));
-        }
+        Lighting.Effects.Update(state.Effects, (effect, wanted) => effect.Info == wanted, wanted => new EffectViewModel(wanted), (_, _) => { });
+        Lighting.EffectsFolder = state.EffectsFolder;
         Lighting.ShowSensors(state.Sensors);
 
         Devices.Update(

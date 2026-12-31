@@ -6,6 +6,7 @@ namespace TidalPCARGB.Client.Services;
 
 public sealed record HelloReply(string Version, int Protocol, bool Service);
 
+/// <param name="EffectsFolder">Where users put their own effects.</param>
 public sealed record ServiceState(
     bool On,
     int Brightness,
@@ -13,11 +14,16 @@ public sealed record ServiceState(
     IReadOnlyList<SensorInfo> Sensors,
     IReadOnlyList<DeviceState> Devices,
     IReadOnlyList<OtherDeviceState> Others,
-    IReadOnlyList<string> Rivals);
+    IReadOnlyList<string> Rivals,
+    string EffectsFolder = "");
 
 /// <param name="Colors">How many colors the user picks.</param>
 /// <param name="Sound">Moves with the music.</param>
-public sealed record EffectInfo(string Id, string Name, int Colors, bool Animated, bool Directional, bool Sound);
+/// <param name="Author">Only for effects that are scripts, like the rest.</param>
+/// <param name="Preview">What it looks like on 8 LEDs, as RRGGBB without anything between them, or empty.</param>
+/// <param name="Problem">Why it does not run, or empty.</param>
+public sealed record EffectInfo(string Id, string Name, int Colors, bool Animated, bool Directional, bool Sound,
+    string Author = "", string Preview = "", string Problem = "");
 
 /// <summary>A temperature that lights can follow.</summary>
 /// <param name="CoolAt">What is cool for this part, in degrees Celsius. A suggestion, as <paramref name="HotAt"/>.</param>

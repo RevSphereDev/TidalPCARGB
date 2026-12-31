@@ -1,6 +1,7 @@
 #pragma once
 #include "engine/DeviceManager.h"
 #include "engine/LightingEngine.h"
+#include "engine/ScriptEffects.h"
 #include "engine/Signals.h"
 #include "ipc/PipeServer.h"
 
@@ -15,7 +16,7 @@
 namespace tidal {
 
 inline constexpr const wchar_t* kPipeName = L"\\\\.\\pipe\\TidalPCARGB";
-inline constexpr const char* kAppVersion = "0.3.1";
+inline constexpr const char* kAppVersion = "0.4.0";
 inline constexpr int kProtocolVersion = 3;
 
 // What clients can ask for, as JSON.
@@ -27,7 +28,8 @@ class Api final : public PipeHandler {
 public:
     // `requestStop` lets clients stop the program. Leave it empty for a Windows service, which is
     // stopped through Windows instead.
-    Api(LightingEngine& engine, DeviceDirectory& devices, Signals& signals, std::function<void()> requestStop);
+    Api(LightingEngine& engine, DeviceDirectory& devices, Signals& signals, ScriptEffects& scripts,
+        std::function<void()> requestStop);
     ~Api() override;
 
     // Must be called before the server starts, and with null before the server goes away.
@@ -45,6 +47,7 @@ private:
     LightingEngine& engine_;
     DeviceDirectory& devices_;
     Signals& signals_;
+    ScriptEffects& scripts_;
     const std::function<void()> requestStop_;
 
     std::mutex mutex_;

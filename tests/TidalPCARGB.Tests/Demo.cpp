@@ -5,6 +5,7 @@
 #include "engine/SystemSignals.h"
 #include "ipc/Api.h"
 #include "ipc/PipeServer.h"
+#include "scripts/ScriptLibrary.h"
 
 #include <algorithm>
 #include <atomic>
@@ -131,7 +132,14 @@ int RunDemo(int seconds)
 {
     DemoSignals signals;
     std::atomic<Api*> client = nullptr;
-    LightingEngine engine({}, {.devicesChanged = [&] { if (Api* api = client) api->NotifyChanged(); }}, &signals);
+    // Effects in this folder can be changed while the demo runs.
+    wchar_t own[MAX_PATH]{};
+    ::GetModuleFileNameW(nullptr, own, MAX_PATH);
+    const std::filesystem::path program = std::filesystem::path(own).parent_path();
+    std::filesystem::create_directory(program / L"demo-effects");
+    ScriptLibrary scripts(program / L"effects", program / L"demo-effects", program / L"TidalPCARGB.EffectHost.exe",
+                          L"TidalPCARGB.Effects.Demo");
+    LightingEngine engine({}, {.devicesChanged = [&] { if (Api* api = client) api->NotifyChanged(); }}, &signals, &scripts);
     engine.AddDevice(std::make_unique<DemoDevice>(
         DeviceInfo{.id = "board",
                    .name = "Demo motherboard",
@@ -153,7 +161,7 @@ int RunDemo(int seconds)
     engine.AddDevice(std::make_unique<DemoDevice>(std::move(keys)));
 
     DemoDirectory directory(engine);
-    Api api(engine, directory, signals, {});
+    Api api(engine, directory, signals, scripts, {});
     PipeServer server(api);
     api.Attach(&server);
     client = &api;
@@ -162,9 +170,14 @@ int RunDemo(int seconds)
         std::puts(error.c_str());
         return 1;
     }
+    scripts.Watch([&] {
+        engine.ScriptsChanged();
+        api.NotifyChanged();
+    });
     std::printf("The demo runs for %d seconds on the pipe TidalPCARGB-Demo.\n", seconds);
     std::fflush(stdout);
     std::this_thread::sleep_for(std::chrono::seconds(seconds));
+    scripts.Stop();
     client = nullptr;
     api.Attach(nullptr);
     return 0;

@@ -1,5 +1,6 @@
 #include "App.h"
 
+#include "ProtectedFolder.h"
 #include "common/Log.h"
 
 namespace tidal {
@@ -18,7 +19,9 @@ std::filesystem::path ProgramFolder()
 }
 
 App::App(std::filesystem::path dataFolder, std::function<void()> requestStop)
-    : settingsFile_(std::move(dataFolder) / L"settings.json"), requestStop_(std::move(requestStop))
+    : settingsFile_(dataFolder / L"settings.json"),
+      effectsFolder_(dataFolder / L"Effects"),
+      requestStop_(std::move(requestStop))
 {
 }
 
@@ -42,10 +45,15 @@ bool App::Start(std::string& error)
     events.devicesChanged = [this] { api_->NotifyChanged(); };
 
     signals_ = std::make_unique<SystemSignals>([this] { api_->NotifyChanged(); });
-    engine_ = std::make_unique<LightingEngine>(LoadSettings(settingsFile_), std::move(events), signals_.get());
+    if (std::string problem; !PrepareSharedFolder(effectsFolder_, problem)) LogWarning("{}", problem);
+    // A service and a normal program can start at the same time, so they do not use the same sandbox.
+    scripts_ = std::make_unique<ScriptLibrary>(ProgramFolder() / L"effects", effectsFolder_,
+                                               ProgramFolder() / L"TidalPCARGB.EffectHost.exe",
+                                               requestStop_ ? L"TidalPCARGB.Effects.User" : L"TidalPCARGB.Effects");
+    engine_ = std::make_unique<LightingEngine>(LoadSettings(settingsFile_), std::move(events), signals_.get(), scripts_.get());
     devices_ = std::make_unique<DeviceManager>(
         *engine_, DeviceCatalog(DeviceModels::Load(ProgramFolder() / L"devices")), [this] { api_->NotifyChanged(); });
-    api_ = std::make_unique<Api>(*engine_, *devices_, *signals_, requestStop_);
+    api_ = std::make_unique<Api>(*engine_, *devices_, *signals_, *scripts_, requestStop_);
     server_ = std::make_unique<PipeServer>(*api_);
 
     // The pipe comes first: it also tells us whether another instance is running already.
@@ -57,6 +65,10 @@ bool App::Start(std::string& error)
     }
     saver_ = std::jthread([this](std::stop_token stop) { SaveChanges(stop); });
     devices_->Start();
+    scripts_->Watch([this] {
+        engine_->ScriptsChanged();
+        api_->NotifyChanged();
+    });
     return true;
 }
 
@@ -69,12 +81,14 @@ void App::Stop()
     api_->Attach(nullptr);
     server_.reset();
     devices_.reset();
+    scripts_->Stop();
     for (const std::string& id : engine_->DeviceIds()) engine_->RemoveDevice(id);
     signals_->Stop();
 
     saver_ = {}; // Saves what is still unsaved.
     api_.reset();
     engine_.reset();
+    scripts_.reset();
     signals_.reset();
     LogInfo("TidalPCARGB stopped");
 }

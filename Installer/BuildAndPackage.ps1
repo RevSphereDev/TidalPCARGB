@@ -78,6 +78,9 @@ $null = New-Item (Join-Path $appDir 'TidalPCARGB.Service') -ItemType Directory
 Copy-Item (Join-Path $root 'build\Release\TidalPCARGB.Service\TidalPCARGB.Service.exe') (Join-Path $appDir 'TidalPCARGB.Service')
 $null = New-Item (Join-Path $appDir 'TidalPCARGB.Service\devices') -ItemType Directory
 Copy-Item (Join-Path $root 'devices\*.json') (Join-Path $appDir 'TidalPCARGB.Service\devices')
+# The light effects that are scripts, and the program that runs them in a sandbox.
+Copy-Item (Join-Path $root 'build\Release\TidalPCARGB.EffectHost\TidalPCARGB.EffectHost.exe') (Join-Path $appDir 'TidalPCARGB.Service')
+Copy-Item (Join-Path $root 'effects') (Join-Path $appDir 'TidalPCARGB.Service\effects') -Recurse
 
 # The license of TidalPCARGB, and those of the parts from others.
 $licenses = Join-Path $appDir 'Licenses'
@@ -85,6 +88,7 @@ $null = New-Item $licenses -ItemType Directory
 Copy-Item (Join-Path $root 'LICENSE') (Join-Path $licenses 'TidalPCARGB.txt')
 Copy-Item (Join-Path $root 'LICENSE-NOTES.md') $licenses
 Copy-Item (Join-Path $root 'src\TidalPCARGB.Core\third_party\nlohmann\LICENSE.MIT') (Join-Path $licenses 'nlohmann-json.txt')
+Copy-Item (Join-Path $root 'src\TidalPCARGB.Core\third_party\lua\LICENSE.txt') (Join-Path $licenses 'lua.txt')
 $assets = Get-Content (Join-Path $root 'src\TidalPCARGB.Client\obj\project.assets.json') -Raw | ConvertFrom-Json
 $used = @($assets.libraries.PSObject.Properties | Where-Object { $_.Value.type -eq 'package' } | ForEach-Object { $_.Value.path })
 $used += Get-ChildItem (Join-Path $root 'packages\microsoft.netcore.app.runtime.win-x64') -Directory | Sort-Object { [version]$_.Name } |

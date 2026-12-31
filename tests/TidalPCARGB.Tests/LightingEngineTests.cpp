@@ -1,4 +1,5 @@
 #include "FakeDevice.h"
+#include "FakeScripts.h"
 #include "FakeSignals.h"
 #include "Test.h"
 #include "engine/LightingEngine.h"
@@ -336,6 +337,47 @@ TEST(Engine_asks_for_nothing_that_no_light_follows)
     signals.TakeAsked();
     std::this_thread::sleep_for(100ms);
     CHECK(signals.TakeAsked().empty());
+}
+
+TEST(Engine_shows_scripts_and_replaces_one_that_stops)
+{
+    FakeSignals signals;
+    FakeScripts scripts;
+    const auto log = std::make_shared<DeviceLog>();
+    LightingEngine engine({}, {}, &signals, &scripts);
+    engine.AddDevice(std::make_unique<FakeDevice>(log));
+    engine.SetDeviceEnabled("fake", true);
+    engine.EditZones("fake", "light", [](ZoneSettings& light) {
+        light.effect = EffectId::Script;
+        light.script = "test";
+        light.colors = {{0, 0, 0}, {200, 100, 0}};
+        light.brightness = 50;
+    });
+    CHECK(WaitFor([&] { return Shows(*log, 1, {100, 50, 0}); }));
+    CHECK_EQUAL(scripts.LastZone(), "fake/light");
+    CHECK(signals.TakeAsked().empty());
+
+    scripts.sound = true;
+    signals.Play({.bass = 0.25});
+    engine.ScriptsChanged();
+    CHECK(WaitFor([&] { return scripts.LastBass() == 0.25; }));
+
+    engine.EditZones("fake", "light", [](ZoneSettings& light) { light.follow = "cpu"; });
+    signals.Set("cpu", 100);
+    CHECK(WaitFor([&] { return Shows(*log, 1, {128, 0, 0}); }));
+
+    // The Tide in the same color. Its wave is never as still as the script.
+    scripts.stopped = true;
+    engine.ScriptsChanged();
+    CHECK(WaitFor([&] {
+        const Rgb color = log->LastFrame()[1][0];
+        return color.r > 0 && color.g == 0 && color.b == 0 && color != ForLed({128, 0, 0});
+    }));
+    CHECK(engine.CurrentSettings().devices["fake"].zones["light"].light.effect == EffectId::Script);
+
+    scripts.stopped = false;
+    engine.ScriptsChanged();
+    CHECK(WaitFor([&] { return Shows(*log, 1, {128, 0, 0}); }));
 }
 
 TEST(Engine_survives_many_changes_from_many_threads)

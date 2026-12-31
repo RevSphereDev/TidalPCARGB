@@ -9,14 +9,14 @@ A **C++ Windows service** talks to the hardware. A **WinUI 3 client** is the int
 
 ## Where we are
 
-**Now (2026-12-31):** Version 0.3.1 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
+**Now (2026-12-31):** Version 0.4.0 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
 
 **Waiting on you:**
 1. Look at the real lights: Tide with the color of the CPU temperature, Music bars and Music pulse. Is the CPU temperature in the app the same as in HWiNFO?
 2. The rest of [Check by eye](#check-by-eye): the number of LEDs on the strips and the zone names.
 3. After the next restart of the PC: do all lights start by themselves, also the memory?
 
-**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo and release 0.3.1 are public. Next: effects as scripts (step 3).
+**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo and release 0.3.1 are public. Effects as scripts (step 3) are installed here with version 0.4.0. They look right on the real lights. Next: publish 0.4.0 on GitHub.
 
 **Later:** use less processor time for the memory and the graphics card (Phases 7 and 8).
 
@@ -41,6 +41,8 @@ The app is in the Start menu. The lights start with Windows and keep running whe
 | Settings and log, as a Windows service | `%ProgramData%\TidalPCARGB` |
 | List devices without changing any light | `TidalPCARGB.Service.exe --list` (`--list open` also asks experimental devices for details) |
 | Known device models | `devices/*.json`, explained in `devices/README.md` |
+| Effects that come with the app | `effects/`, explained in `effects/README.md` |
+| Your own effects | Folder `Effects` next to the settings. The app opens it with **Open the folder for your own effects** |
 | Show the temperatures and the music levels | `TidalPCARGB.Service.exe --probe-signals` (CPU: as administrator) |
 | Try the app without real lights | `TidalPCARGB.Tests.exe --demo 600`, then start the Debug app with the environment variable `TIDAL_PIPE=TidalPCARGB-Demo` |
 
@@ -240,11 +242,15 @@ Agreed on 2026-12-31. The steps are done in this order.
 Two kinds of modules. An **effect** decides how the colors move. A **source** is what lights can follow: a temperature, the music, later the screen.
 
 - [x] Guide for contributors: how to add an effect or a source in C++ (`CONTRIBUTING.md`). Such an effect comes with the next version of the app
-- [ ] Effects as scripts (for example Lua), one folder per effect: the script and a small JSON file with name, author, colors and settings. First from a folder on this PC
-- [ ] A script gets the place of each LED, the time, the settings and the values of all sources, and returns colors. So every script can use the temperatures, the music and later the screen
-- [ ] Scripts run in a separate process with few rights: no files, no internet, no devices. A script that is too slow or broken is stopped, and the lights go on
-- [ ] The app builds the settings of an effect from its JSON file, so an effect needs no change in the app
-- [ ] Every effect in a pull request is tested by GitHub: does it load, is it fast enough, does it give a color for every LED
+- [x] Effects as scripts in Lua, one folder per effect: `effect.lua`, and `effect.json` with name, author and number of colors. They come with the app or lie in the user's own folder. A change is noticed at once (tested in the demo)
+- [x] A script gets the place of each LED, the time, the colors and the music, and returns colors. The colors can follow a temperature or the music, as for all other effects
+- [x] Scripts run in `TidalPCARGB.EffectHost.exe`, in a Windows sandbox (AppContainer) without any rights. A script that is broken or too slow is stopped, the lights show the Tide, and the app says why (tested in the demo)
+- [x] The sandbox also works for the installed service, which runs as the user SYSTEM. It loads all five effects, and notices new files in the user's folder (2026-12-31)
+- [x] An effect needs no change in the app: colors, speed and direction come from its JSON file, and its little picture from the script itself
+- [x] The tests run every effect in `effects/` on a single light, two strips and a keyboard. So GitHub also does this for every pull request
+- [x] Five example effects: Aurora, Beat wave, Fire, Ripple, Scanner
+- [x] **You:** look at the new effects on the real lights: all good (2026-12-31)
+- [ ] Settings of its own for an effect, for example "size of the flames". Only if somebody needs it
 
 ### Step 4 - More sources
 Sources are C++ in the service, because they need access to the PC. New ones come with a new version of the app.
@@ -312,4 +318,6 @@ The app shows the new device without any change. A device that is there but has 
 | 2026-12-31 | Open source on GitHub, drivers only as source code | You do not have all devices to test. Code can be read before it is merged, a downloaded DLL cannot, and the service has high rights |
 | 2026-12-31 | A device file has a number of users, not a status | The app works out "Experimental" or "Confirmed" from it, so the two can never disagree. The limits are in `LightingDevice.h` |
 | 2026-12-31 | A device that was already used stays on when its model is experimental | An update must not turn off lights that work |
+| 2026-12-31 | Effects are Lua scripts in a sandbox program of their own | Lua is small and made for this. The service has high rights and scripts come from strangers, so the service never runs them itself and does not trust the answers |
+| 2026-12-31 | The service reads the user's effects, but no links | A link could make the service with its high rights show a file that the user may not read |
 | 2026-12-31 | License GPL-2.0-or-later | Your choice. OpenRGB has the same one, so its drivers can be reused. Other people may use this code too, but must keep their changes open when they give them to others |

@@ -83,6 +83,35 @@ public sealed class ViewModelTests
         CollectionAssert.AreEqual(new[] { "#010203", "#00FF00" }, device.Zones[0].Light.Colors.ToArray());
     }
 
+    [TestMethod]
+    public void ExplainsAnEffectThatDoesNotRun()
+    {
+        const string Preview = "FF0000FF0000FF0000FF0000FF0000FF0000FF0000FF0001";
+        var good = new EffectViewModel(new("script:good", "Good", 1, true, false, false, "Somebody", Preview));
+        var bad = new EffectViewModel(new("script:bad", "Bad", 0, true, false, false, "Somebody", "", "Too slow."));
+        Assert.AreEqual(1, good.SampleColors[23]);
+        Assert.AreEqual("Good by Somebody", good.Hint);
+        Assert.HasCount(24, bad.SampleColors);
+
+        var device = Device(Zone("a", "script:good"));
+        var lighting = Lighting(device);
+        Assert.AreEqual("Missing effect", lighting.Describe(device.Zones[0].Light));
+        Assert.Contains("\"good\" is not on this PC any more", lighting.EffectProblem);
+
+        lighting.Effects.Add(good);
+        lighting.Effects.Add(bad);
+        lighting.Refresh();
+        Assert.IsFalse(lighting.HasEffectProblem);
+        Assert.HasCount(1, lighting.Colors);
+
+        lighting.SelectedEffect = bad;
+        Assert.AreEqual("script:bad", device.Zones[0].Light.Effect);
+        Assert.Contains("Too slow.", lighting.EffectProblem);
+
+        lighting.SelectedEffect = lighting.Effects[0];
+        Assert.IsFalse(lighting.HasEffectProblem);
+    }
+
     private static LiveFrame Live(double? loudness = null, params (string Id, double Value)[] temperatures) =>
         new(new Dictionary<string, byte[][]>(), temperatures.ToDictionary(sensor => sensor.Id, sensor => sensor.Value), loudness);
 

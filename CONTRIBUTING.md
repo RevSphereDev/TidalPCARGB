@@ -15,15 +15,9 @@ The best help is a device that we do not have. You do not have to write code for
 
 ## Add an effect
 
-An effect is a small function: it gets the place of each LED, the time, the colors of the user and the music, and returns a color. It works on every device at once and never talks to the hardware.
+An effect is a small script in a folder of its own. You need no C++ and no build: the app shows your effect as soon as you save it. [effects/README.md](effects/README.md) explains how.
 
-1. Add the effect to `EffectId` in `src/TidalPCARGB.Core/engine/Effects.h`, and to `kEffects` and `RenderZone` in `Effects.cpp`. `Cycle` is the smallest example.
-2. Add its small picture in `src/TidalPCARGB.Client/ViewModels/LightingViewModel.cs`.
-3. Add tests in `tests/TidalPCARGB.Tests/EffectsTests.cpp`.
-
-Try it without real lights: start `TidalPCARGB.Tests.exe --demo 600`, then the Debug app with the environment variable `TIDAL_PIPE=TidalPCARGB-Demo`.
-
-Later, effects will be scripts that need no C++ and no new version of the app.
+To try it without real lights, build the project, start `TidalPCARGB.Tests.exe --demo 600`, and then the Debug app with the environment variable `TIDAL_PIPE=TidalPCARGB-Demo`.
 
 ## Add something that lights can follow
 

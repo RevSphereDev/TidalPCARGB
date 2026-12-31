@@ -1,5 +1,6 @@
 #pragma once
 #include "devices/LightingDevice.h"
+#include "engine/ScriptEffects.h"
 #include "engine/Settings.h"
 #include "engine/Signals.h"
 
@@ -59,8 +60,10 @@ public:
     // Stands for "every device" or "every zone" below.
     static constexpr std::string_view kAll = "*";
 
-    // `signals` is what the lights can follow. It must outlive the engine. Without it, they follow nothing.
-    explicit LightingEngine(Settings settings, Events events = {}, Signals* signals = nullptr);
+    // `signals` is what the lights can follow, and `scripts` are more effects. Both must outlive the engine. Without
+    // them, the lights follow nothing, and a script looks like the Tide.
+    explicit LightingEngine(Settings settings, Events events = {}, Signals* signals = nullptr,
+                            ScriptEffects* scripts = nullptr);
     ~LightingEngine(); // Gives all lights back to their firmware.
     LightingEngine(const LightingEngine&) = delete;
     LightingEngine& operator=(const LightingEngine&) = delete;
@@ -89,6 +92,9 @@ public:
     void SetMaster(bool on, int brightness);
     void SetMemoryEnabled(bool enabled);
 
+    // Has to be called when a script has changed.
+    void ScriptsChanged();
+
     // Remembers that the user wants a device that is not here yet.
     void EnableNewDevice(std::string_view id);
 
@@ -96,17 +102,19 @@ private:
     using Clock = std::chrono::steady_clock;
     struct Worker;
     struct Scene;
+    struct SceneZone;
 
     void Run(Worker& worker);
     Scene CopyScene(const Worker& worker) const;
     Frame Draw(const Scene& scene, Clock::time_point now) const;
-    std::vector<Rgb> DrawFollowing(ZoneSettings light, std::span<const LedInfo> leds, double cycles) const;
+    std::vector<Rgb> DrawZone(const SceneZone& zone, double seconds) const;
     void StopWorker(std::unique_ptr<Worker> worker);
     void SetHealth(Worker& worker, bool responding, bool lost);
     double SecondsSinceStart(Clock::time_point now) const;
 
     const Events events_;
     Signals* const signals_;
+    ScriptEffects* const scripts_;
     const Clock::time_point start_ = Clock::now();
 
     mutable std::mutex mutex_;

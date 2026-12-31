@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using TidalPCARGB.Client.ViewModels;
 using Windows.UI;
+using Launcher = Windows.System.Launcher;
 
 namespace TidalPCARGB.Client.Views;
 
@@ -71,6 +72,12 @@ public sealed partial class LightingPanel : UserControl
     private void OnPresetClick(object sender, ItemClickEventArgs e) => Picker.Color = ((ColorPreset)e.ClickedItem).Color;
 
     private void OnPaintAll(object sender, RoutedEventArgs e) => ViewModel?.PaintAll();
+
+    // Launches folders only, never a file.
+    private async void OnOpenEffectsFolder(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is { HasEffectsFolder: true } lighting) await Launcher.LaunchFolderPathAsync(lighting.EffectsFolder);
+    }
 
     private void OnUseEverywhere(object sender, RoutedEventArgs e) => ViewModel?.UseEverywhere();
 }

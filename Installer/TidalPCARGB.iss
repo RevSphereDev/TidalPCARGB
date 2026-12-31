@@ -48,8 +48,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [InstallDelete]
-; So that device files that are gone in a new version do not stay.
+; So that device files and effects that are gone in a new version do not stay. The user's own effects are elsewhere.
 Type: files; Name: "{app}\TidalPCARGB.Service\devices\*.json"
+Type: filesandordirs; Name: "{app}\TidalPCARGB.Service\effects"
 
 [Files]
 ; Everything except what only a developer needs.

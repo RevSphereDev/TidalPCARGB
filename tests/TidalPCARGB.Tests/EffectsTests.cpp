@@ -206,13 +206,3 @@ TEST(Scale_colors_go_from_cool_to_hot)
     CHECK(at(EffectId::Twinkle, 1) == (std::vector<Rgb>{red, red}));
     CHECK(at(EffectId::Tide, 1) == (std::vector<Rgb>{{64, 0, 0}, red})); // A wave needs two different colors.
 }
-
-TEST(Only_effects_with_colors_can_follow_something)
-{
-    for (const EffectInfo& effect : AllEffects()) {
-        ZoneSettings settings = With(effect.id);
-        CHECK(!FollowsSomething(settings));
-        settings.follow = "cpu";
-        CHECK_EQUAL(FollowsSomething(settings), effect.colors > 0);
-    }
-}

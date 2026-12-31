@@ -136,18 +136,34 @@
                         <StackPanel
                             Padding="6"
                             Background="{ThemeResource ControlFillColorDefaultBrush}"
-                            Spacing="6">
+                            Spacing="6"
+                            ToolTipService.ToolTip="{x:Bind Hint}">
                             <Border Padding="4,6" Style="{StaticResource StageStyle}">
                                 <controls:LedPreview LedColors="{x:Bind SampleColors}" Leds="{x:Bind vm:EffectViewModel.Drawing}" />
                             </Border>
                             <TextBlock
                                 HorizontalAlignment="Center"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind Name}" />
+                                Text="{x:Bind Name}"
+                                TextTrimming="CharacterEllipsis" />
                         </StackPanel>
                     </DataTemplate>
                 </GridView.ItemTemplate>
             </GridView>
+
+            <InfoBar
+                Title="This effect does not run"
+                IsClosable="False"
+                IsOpen="{x:Bind ViewModel.HasEffectProblem, Mode=OneWay}"
+                Message="{x:Bind ViewModel.EffectProblem, Mode=OneWay}"
+                Severity="Warning"
+                Visibility="{x:Bind ViewModel.HasEffectProblem, Mode=OneWay}" />
+
+            <HyperlinkButton
+                Padding="0"
+                Click="OnOpenEffectsFolder"
+                Content="Open the folder for your own effects"
+                Visibility="{x:Bind ViewModel.HasEffectsFolder, Mode=OneWay}" />
 
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.HasColors, Mode=OneWay}">
                 <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind ViewModel.ColorsTitle, Mode=OneWay}" />

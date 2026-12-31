@@ -26,6 +26,9 @@ constexpr std::array kEffects{
     EffectInfo{EffectId::Off, "off", "Off", 0, false, false},
 };
 
+// A script tells itself what it needs. This is for places that do not know the script.
+constexpr EffectInfo kScript{EffectId::Script, "script", "Script", kMaxScriptColors, true, true};
+
 double Fraction(double value)
 {
     return value - std::floor(value);
@@ -143,7 +146,15 @@ std::span<const EffectInfo> AllEffects()
 
 const EffectInfo& GetEffect(EffectId id)
 {
+    if (id == EffectId::Script) return kScript;
     return *std::ranges::find(kEffects, id, &EffectInfo::id);
+}
+
+bool IsScriptId(std::string_view id)
+{
+    return !id.empty() && id.size() <= 40 && std::ranges::all_of(id, [](char c) {
+        return (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-';
+    });
 }
 
 std::optional<EffectId> ParseEffect(std::string_view key)
@@ -158,19 +169,15 @@ double CyclesPerSecond(int speed)
     return std::pow(20.0, (std::clamp(speed, 1, 100) - 1) / 99.0) / 20.0;
 }
 
-bool FollowsSomething(const ZoneSettings& settings)
-{
-    return !settings.follow.empty() && GetEffect(settings.effect).colors > 0;
-}
-
 void UseScaleColor(ZoneSettings& settings, double place)
 {
     place = 2 * std::clamp(place, 0.0, 1.0);
     const auto& [first, middle, last] = settings.scale;
     const Rgb color = place < 1 ? LerpBright(first, middle, place) : LerpBright(middle, last, place - 1);
-    // The Tide needs two colors to have a wave.
+    // The Tide needs two colors to have a wave. So do most scripts.
     constexpr double kValley = 0.25;
-    settings.colors = {settings.effect == EffectId::Tide ? Scale(color, kValley) : color, color};
+    const bool needsTwo = settings.effect == EffectId::Tide || settings.effect == EffectId::Script;
+    settings.colors = {needsTwo ? Scale(color, kValley) : color, color};
 }
 
 std::vector<Rgb> RenderZone(const ZoneSettings& settings, std::span<const LedInfo> leds, double cycles,
@@ -223,6 +230,7 @@ std::vector<Rgb> RenderZone(const ZoneSettings& settings, std::span<const LedInf
         case EffectId::Custom:
             if (i < settings.custom.size()) colors[i] = settings.custom[i];
             break;
+        case EffectId::Script: // Drawn by ScriptEffects
         case EffectId::Off:
             break;
         }

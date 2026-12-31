@@ -1,4 +1,5 @@
 #include "FakeDevice.h"
+#include "FakeScripts.h"
 #include "FakeSignals.h"
 #include "Test.h"
 #include "engine/SettingsJson.h"
@@ -29,8 +30,9 @@ struct Setup {
     LightingEngine engine{Settings{}};
     FakeDirectory directory;
     FakeSignals signals;
+    FakeScripts scripts;
     std::atomic<int> stops = 0;
-    Api api{engine, directory, signals, [this] { ++stops; }};
+    Api api{engine, directory, signals, scripts, [this] { ++stops; }};
 
     Setup() { engine.AddDevice(std::make_unique<FakeDevice>(log), {.confirmedBy = 2}); }
 
@@ -79,7 +81,13 @@ TEST(Api_hello_and_state)
     CHECK_EQUAL(zone["light"]["effect"].get<std::string>(), "tide");
     CHECK_EQUAL(zone["light"]["follow"].get<std::string>(), "");
     CHECK_EQUAL(zone["light"]["scale"].size(), 3u);
-    CHECK_EQUAL(state["effects"].size(), AllEffects().size());
+    CHECK_EQUAL(state["effects"].size(), AllEffects().size() + 2);
+    const json& script = state["effects"][AllEffects().size()];
+    CHECK_EQUAL(script["id"].get<std::string>(), "script:broken");
+    CHECK_EQUAL(script["problem"].get<std::string>(), "Too bad");
+    CHECK_EQUAL(state["effects"].back()["preview"].get<std::string>(), "010203FF0000");
+    CHECK_EQUAL(state["effects"].back()["author"].get<std::string>(), "Somebody");
+    CHECK_EQUAL(state["effectsFolder"].get<std::string>(), "C:\\Effects");
     for (const json& effect : state["effects"]) {
         CHECK_EQUAL(effect["sound"].get<bool>(), effect["id"] == "bars" || effect["id"] == "pulse");
     }
@@ -157,7 +165,7 @@ TEST(Api_only_a_normal_program_can_be_stopped_by_a_client)
     CHECK(setup.Call("stop").contains("result"));
     CHECK_EQUAL(setup.stops.load(), 1);
 
-    Api service(setup.engine, setup.directory, setup.signals, {});
+    Api service(setup.engine, setup.directory, setup.signals, setup.scripts, {});
     CHECK(ParseJson(service.OnMessage(1, R"({"method":"stop"})")).contains("error"));
     CHECK(ParseJson(service.OnMessage(1, R"({"method":"hello"})"))["result"]["service"].get<bool>());
 }

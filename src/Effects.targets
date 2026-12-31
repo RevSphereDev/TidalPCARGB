@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Puts the light effects that are scripts, and the program that runs them, next to a program. -->
+<Project xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Target Name="CopyEffects" AfterTargets="Build">
+    <ItemGroup>
+      <EffectFile Include="$(RepoRoot)effects\**\effect.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(EffectFile)" DestinationFiles="@(EffectFile->'$(OutDir)effects\%(RecursiveDir)%(Filename)%(Extension)')" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(RepoRoot)build\$(Configuration)\TidalPCARGB.EffectHost\TidalPCARGB.EffectHost.exe" DestinationFolder="$(OutDir)" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
