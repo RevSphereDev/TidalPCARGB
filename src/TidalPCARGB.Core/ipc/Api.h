@@ -15,7 +15,7 @@
 namespace tidal {
 
 inline constexpr const wchar_t* kPipeName = L"\\\\.\\pipe\\TidalPCARGB";
-inline constexpr const char* kAppVersion = "0.3.0";
+inline constexpr const char* kAppVersion = "0.3.1";
 inline constexpr int kProtocolVersion = 3;
 
 // What clients can ask for, as JSON.

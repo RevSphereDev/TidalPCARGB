@@ -35,7 +35,7 @@ The app is in the Start menu. The lights start with Windows and keep running whe
 
 | What | Where |
 |---|---|
-| Git repository | `github.com/RevSphereDev/TidalPCARGB`, branch `main` (not created yet). Older history: only on the local git server |
+| Git repository | `github.com/RevSphereDev/TidalPCARGB`, branch `main` (private for now). Older history: only on the local git server |
 | Installed program | `C:\Program Files\RevSphereDev\TidalPCARGB`, remove it in the Windows settings under Installed apps. A PC that had 0.3.0 or older keeps its old folder `TidalWaveDev` |
 | Settings and log, started from the app | `%LOCALAPPDATA%\TidalPCARGB` |
 | Settings and log, as a Windows service | `%ProgramData%\TidalPCARGB` |
@@ -216,7 +216,7 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] The devices of this PC stay on, because the saved settings already have them on. The app shows "Works for 1 user" for them
 - [x] Light test in the app: red, green, blue, white, a moving effect, then every zone blinks. After each a question with Yes and No, and "Nothing is connected" for the zones of a motherboard (tested in the demo)
 - [x] The result can be copied
-- [ ] "Send result" opens a filled-in GitHub issue. Written, but hidden until the address of the public repo is in `src/TidalPCARGB.Client/Services/GitHub.cs`
+- [x] "Send result" opens a filled-in GitHub form. It works for everybody once the repo is public
 - [x] Version 0.3.0 is installed on this PC. All four devices answer, and the settings are unchanged (2026-12-31)
 - [ ] **You:** do the light test on the real devices
 
@@ -225,22 +225,32 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] License: GPL-2.0-or-later, like OpenRGB (`LICENSE`). `LICENSE-NOTES.md` has an extra permission for the Windows App SDK of Microsoft, which the app needs
 - [x] The installer contains the license and the license texts of all parts from others
 - [x] README, guide for contributors, forms (device request, test result, bug), checklist for pull requests. Written, not seen on GitHub yet
-- [ ] GitHub Actions builds and tests every pull request (`.github/workflows/build.yml`), and a tag like `v0.3.0` makes a draft release (`release.yml`). Written, never run. The machines of GitHub have Visual Studio 2026 and Inno Setup
-- [ ] The public repo starts with a new first commit that uses the noreply address of GitHub, because the older commits contain an e-mail address
+- [x] GitHub Actions builds and runs all tests, in Debug and Release (`.github/workflows/build.yml`), about 5 minutes (2026-12-31)
+- [ ] A tag like `v0.3.0` makes a draft release (`release.yml`). Written, never run
+- [x] The repo on GitHub starts with a new first commit that uses the noreply address of GitHub (2026-12-31). It is **private** until you say OK
 - [x] Public name of the account, the authors and the publisher in the installer: `RevSphereDev`
-- [ ] Publish. **Only after your OK**
-- [ ] Put the address of the repo into `src/TidalPCARGB.Client/Services/GitHub.cs`, so that "Send result" appears, and create the labels `light test`, `device request` and `bug`
+- [ ] Make the repo public. **Only after your OK**
+- [x] The address of the repo is in `src/TidalPCARGB.Client/Services/GitHub.cs`, and the labels for the forms exist
 - [ ] First release with the setup file. It is not signed, so Windows shows a warning. SignPath signs open source programs for free
 - [ ] The app tells when there is a new version
 - [ ] A script counts the test results per device, one vote per GitHub account, and opens a pull request. You decide by merging it
 
-### Step 3 - Colors of the screen
-- [ ] A small helper program with a tray icon that runs for the signed-in user, because a Windows service cannot see the screen
-- [ ] Effects only get a small grid of average colors (for example 32 x 18), never the picture itself
+### Step 3 - Effects from contributors
+Two kinds of modules. An **effect** decides how the colors move. A **source** is what lights can follow: a temperature, the music, later the screen.
 
-### Step 4 - Effects as scripts
-- [ ] Effects in a script language (for example Lua), first from a folder on this PC
-- [ ] They run in a separate process with few rights: no files, no internet, no devices
+- [x] Guide for contributors: how to add an effect or a source in C++ (`CONTRIBUTING.md`). Such an effect comes with the next version of the app
+- [ ] Effects as scripts (for example Lua), one folder per effect: the script and a small JSON file with name, author, colors and settings. First from a folder on this PC
+- [ ] A script gets the place of each LED, the time, the settings and the values of all sources, and returns colors. So every script can use the temperatures, the music and later the screen
+- [ ] Scripts run in a separate process with few rights: no files, no internet, no devices. A script that is too slow or broken is stopped, and the lights go on
+- [ ] The app builds the settings of an effect from its JSON file, so an effect needs no change in the app
+- [ ] Every effect in a pull request is tested by GitHub: does it load, is it fast enough, does it give a color for every LED
+
+### Step 4 - More sources
+Sources are C++ in the service, because they need access to the PC. New ones come with a new version of the app.
+
+- [ ] The screen: a small helper program with a tray icon that runs for the signed-in user, because a Windows service cannot see the screen. Effects only get a small grid of average colors (for example 32 x 18), never the picture itself
+- [ ] Load of the processor and the graphics card
+- [ ] Key presses, for effects that start at the key. To decide first: this must never become a way to read what the user types
 
 ### Step 5 - Effects page
 - [ ] A page in the app to download effects from GitHub

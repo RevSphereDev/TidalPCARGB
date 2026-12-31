@@ -13,6 +13,22 @@ The best help is a device that we do not have. You do not have to write code for
 3. Add the fields of its device file in `DeviceModels.cpp`, and how to find it in `DeviceCatalog.cpp`.
 4. Do the light test in the app on the real device, and put the result into the pull request.
 
+## Add an effect
+
+An effect is a small function: it gets the place of each LED, the time, the colors of the user and the music, and returns a color. It works on every device at once and never talks to the hardware.
+
+1. Add the effect to `EffectId` in `src/TidalPCARGB.Core/engine/Effects.h`, and to `kEffects` and `RenderZone` in `Effects.cpp`. `Cycle` is the smallest example.
+2. Add its small picture in `src/TidalPCARGB.Client/ViewModels/LightingViewModel.cs`.
+3. Add tests in `tests/TidalPCARGB.Tests/EffectsTests.cpp`.
+
+Try it without real lights: start `TidalPCARGB.Tests.exe --demo 600`, then the Debug app with the environment variable `TIDAL_PIPE=TidalPCARGB-Demo`.
+
+Later, effects will be scripts that need no C++ and no new version of the app.
+
+## Add something that lights can follow
+
+Lights can follow temperatures and the music. A new temperature goes into `src/TidalPCARGB.Core/devices/TemperatureSensors.cpp`. For anything else, open an issue first, because the app needs a place for it too. It must only measure while a light uses it, and it must not store or send what it measures.
+
 ## Safety rules
 
 A mistake here can damage hardware. A pull request that breaks one of these rules is not merged.

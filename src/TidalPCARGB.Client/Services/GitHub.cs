@@ -3,8 +3,8 @@ namespace TidalPCARGB.Client.Services;
 /// <summary>The public home of this project.</summary>
 public static class GitHub
 {
-    /// <summary>"owner/name", or empty for as long as nothing is public.</summary>
-    public const string Repository = "";
+    /// <summary>"owner/name", or empty to hide everything that needs it.</summary>
+    public const string Repository = "RevSphereDev/TidalPCARGB";
 
     /// <summary>
     /// The page that starts a new issue with this result already in it. The user sees it there and sends it.
