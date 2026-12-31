@@ -118,6 +118,7 @@ std::vector<std::byte> ToBytes(const ScriptRequest& request)
         writer.Add(draw->zone);
         ForNumbers(draw->picture, [&](double value) { writer.Add(value); });
         writer.Add(draw->picture.colors);
+        writer.Add(draw->picture.screen);
         writer.Add(static_cast<uint32_t>(draw->picture.leds.size()));
         for (const ScriptLed& led : draw->picture.leds) {
             writer.Add(led.x);
@@ -158,6 +159,7 @@ std::optional<ScriptRequest> ParseRequest(std::span<const std::byte> bytes)
         reader.Read(draw.zone);
         ForNumbers(draw.picture, [&](double& value) { reader.Read(value); });
         reader.Read(draw.picture.colors);
+        reader.Read(draw.picture.screen);
         draw.picture.leds.resize(reader.ReadCount(2 * sizeof(double) + sizeof(uint32_t)));
         for (ScriptLed& led : draw.picture.leds) {
             reader.Read(led.x);

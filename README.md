@@ -8,6 +8,7 @@ One Windows app for all RGB lights of a PC. A small service controls the lights 
 
 - Effects such as Tide, Rainbow wave, Comet and Breathing, or a color for every single LED
 - Colors can follow a temperature (graphics card, SSD, and the CPU on supported motherboards) or the music that is playing
+- Lights can show the colors of the main screen. Only a grid of 32 x 18 average colors is used. The picture is never saved or sent, and an icon next to the clock shows when the screen is being read
 - [Make your own effects](effects/README.md) with a small script. Scripts run in a sandbox, without access to your files or the internet
 - No extra kernel driver. Memory Integrity in Windows can stay on
 - Colors are never saved in the devices, because their memory wears out

@@ -24,7 +24,7 @@ public:
     std::string Folder() const override { return "C:\\Effects"; }
     std::optional<std::vector<tidal::Rgb>> Render(const tidal::ZoneSettings& settings, const std::string& zone,
                                                   std::span<const tidal::LedInfo> leds, double, double,
-                                                  const tidal::SoundLevels& levels) override
+                                                  const tidal::SoundLevels& levels, const tidal::ScreenColors&) override
     {
         const std::scoped_lock lock(mutex_);
         lastZone_ = zone;

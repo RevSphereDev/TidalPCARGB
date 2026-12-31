@@ -22,6 +22,7 @@ constexpr std::array kEffects{
     EffectInfo{EffectId::Twinkle, "twinkle", "Twinkle", 2, true, false},
     EffectInfo{EffectId::Bars, "bars", "Music bars", 2, false, true, true},
     EffectInfo{EffectId::Pulse, "pulse", "Music pulse", 2, false, false, true},
+    EffectInfo{EffectId::Screen, "screen", "Screen colors", 0, false, true, false, true},
     EffectInfo{EffectId::Custom, "custom", "Custom colors", 0, false, false},
     EffectInfo{EffectId::Off, "off", "Off", 0, false, false},
 };
@@ -137,6 +138,50 @@ Rgb PulseColor(const ZoneSettings& s, const SoundLevels& sound)
     return Lerp(Scale(PickColor(s, 0), kGlow), PickColor(s, 1), sound.bass);
 }
 
+// The color of a part of the screen, from 0 to 1 in both directions.
+Rgb ScreenColor(const ScreenColors& screen, double left, double right, double top, double bottom)
+{
+    // The first and last cell of a range that touches at least one.
+    const auto cells = [](double from, double to, size_t count) {
+        const auto size = static_cast<double>(count);
+        const double last = size - 1;
+        const double first = std::clamp(std::floor(from * size + 0.001), 0.0, last);
+        return std::pair(static_cast<size_t>(first), static_cast<size_t>(std::clamp(std::ceil(to * size - 0.001) - 1, first, last)));
+    };
+    const auto [column0, column1] = cells(left, right, ScreenColors::kColumns);
+    const auto [row0, row1] = cells(top, bottom, ScreenColors::kRows);
+
+    // A plain average of a colorful picture is gray. So colorful cells count more.
+    constexpr double kColorful = 4;
+    double sums[3]{};
+    double weights = 0;
+    for (size_t row = row0; row <= row1; ++row) {
+        for (size_t column = column0; column <= column1; ++column) {
+            const Rgb cell = screen.cells[row * ScreenColors::kColumns + column];
+            const auto [low, high] = std::minmax({cell.r, cell.g, cell.b});
+            const double weight = 1 + kColorful * (high - low) / 255.0;
+            sums[0] += weight * cell.r;
+            sums[1] += weight * cell.g;
+            sums[2] += weight * cell.b;
+            weights += weight;
+        }
+    }
+    const auto level = [&](double sum) { return static_cast<uint8_t>(std::lround(sum / weights)); };
+    return {level(sums[0]), level(sums[1]), level(sums[2])};
+}
+
+// The zone is laid over the whole screen. A strip has no height, so each LED shows a full column.
+Rgb ScreenColorFor(const ZoneSettings& s, const LedInfo& led, const Area& area, const ScreenColors& screen)
+{
+    double from = area.LeftOf(led);
+    double to = area.RightOf(led);
+    if (s.reverse) from = 1 - std::exchange(to, 1 - from);
+    if (area.height <= 0) return ScreenColor(screen, from, to, 0, 1);
+    const double all = area.height + led.height;
+    const double top = (led.y - led.height / 2 - (area.bottom - area.height - led.height / 2)) / all;
+    return ScreenColor(screen, from, to, top, top + led.height / all);
+}
+
 } // namespace
 
 std::span<const EffectInfo> AllEffects()
@@ -181,7 +226,7 @@ void UseScaleColor(ZoneSettings& settings, double place)
 }
 
 std::vector<Rgb> RenderZone(const ZoneSettings& settings, std::span<const LedInfo> leds, double cycles,
-                            const SoundLevels& sound)
+                            const SoundLevels& sound, const ScreenColors& screen)
 {
     std::vector<Rgb> colors(leds.size());
     if (leds.empty() || settings.effect == EffectId::Off) return colors;
@@ -226,6 +271,9 @@ std::vector<Rgb> RenderZone(const ZoneSettings& settings, std::span<const LedInf
             break;
         case EffectId::Pulse:
             colors[i] = PulseColor(settings, sound);
+            break;
+        case EffectId::Screen:
+            colors[i] = ScreenColorFor(settings, leds[i], area, screen);
             break;
         case EffectId::Custom:
             if (i < settings.custom.size()) colors[i] = settings.custom[i];

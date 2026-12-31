@@ -112,6 +112,18 @@ SoundLevels PreviewSound()
     return sound;
 }
 
+// From red on the left to blue on the right, darker at the bottom
+ScreenColors PreviewScreen()
+{
+    ScreenColors screen;
+    for (size_t i = 0; i < ScreenColors::kCount; ++i) {
+        const double x = static_cast<double>(i % ScreenColors::kColumns) / (ScreenColors::kColumns - 1);
+        const double y = static_cast<double>(i / ScreenColors::kColumns) / (ScreenColors::kRows - 1);
+        screen.cells[i] = FromHsv(240 * x, 1, 1 - 0.7 * y);
+    }
+    return screen;
+}
+
 } // namespace
 
 std::string ParseEffectFile(std::string_view text, ScriptInfo& info)
@@ -120,7 +132,7 @@ std::string ParseEffectFile(std::string_view text, ScriptInfo& info)
         const json root = ParseJson(text);
         if (!root.is_object()) throw BadEffect{"effect.json is not a JSON object"};
         for (const auto& [key, value] : root.items()) {
-            constexpr std::string_view kKnown[]{"name", "author", "colors", "animated", "directional", "sound"};
+            constexpr std::string_view kKnown[]{"name", "author", "colors", "animated", "directional", "sound", "screen"};
             if (std::ranges::find(kKnown, key) == std::end(kKnown)) {
                 throw BadEffect{std::format("effect.json: \"{}\" does not belong here", key)};
             }
@@ -135,6 +147,7 @@ std::string ParseEffectFile(std::string_view text, ScriptInfo& info)
         info.animated = YesNo(root, "animated", true);
         info.directional = YesNo(root, "directional", false);
         info.sound = YesNo(root, "sound", false);
+        info.screen = YesNo(root, "screen", false);
         return {};
     } catch (const BadEffect& bad) {
         return bad.reason;
@@ -275,11 +288,12 @@ void ScriptLibrary::MakePreview(Effect& effect)
     constexpr double kSecondsPerPicture = 0.05;
     const std::vector<LedInfo> strip = MakeStrip(kPreviewLeds);
     const SoundLevels sound = PreviewSound();
+    const ScreenColors screen = PreviewScreen();
     const ZoneSettings settings{.effect = EffectId::Script, .script = effect.info.id};
     int strikes = 0;
     for (int i = 0; i < kPictures; ++i) {
         const double seconds = i * kSecondsPerPicture;
-        ScriptAnswer answer = Draw(effect, settings, "preview", strip, seconds * CyclesPerSecond(settings.speed), seconds, sound);
+        ScriptAnswer answer = Draw(effect, settings, "preview", strip, seconds * CyclesPerSecond(settings.speed), seconds, sound, screen);
         if (answer.result == ScriptAnswer::Result::Ok) {
             effect.info.preview = std::move(answer.colors);
         } else if (answer.result != ScriptAnswer::Result::TooSlow || ++strikes == kMaxStrikes) {
@@ -311,7 +325,8 @@ std::string ScriptLibrary::Folder() const
 }
 
 ScriptAnswer ScriptLibrary::Draw(const Effect& effect, const ZoneSettings& settings, const std::string& zone,
-                                 std::span<const LedInfo> leds, double cycles, double seconds, const SoundLevels& sound)
+                                 std::span<const LedInfo> leds, double cycles, double seconds, const SoundLevels& sound,
+                                 const ScreenColors& screen)
 {
     ScriptPicture picture{.cycles = cycles, .seconds = seconds, .sound = sound};
     const auto [left, right] = std::ranges::minmax(leds, {}, &LedInfo::x);
@@ -324,6 +339,7 @@ ScriptAnswer ScriptLibrary::Draw(const Effect& effect, const ZoneSettings& setti
                                 .x = settings.reverse && picture.width > 0 ? 1 - x : x,
                                 .y = picture.height > 0 ? (led.y - top.y) / picture.height : 0});
     }
+    if (effect.info.screen) picture.screen.assign(screen.cells.begin(), screen.cells.end());
     for (int i = 0; i < effect.info.colors; ++i) {
         const auto index = std::min(static_cast<size_t>(i), settings.colors.size() - 1);
         picture.colors.push_back(settings.colors.empty() ? kWhite : settings.colors[index]);
@@ -333,7 +349,7 @@ ScriptAnswer ScriptLibrary::Draw(const Effect& effect, const ZoneSettings& setti
 
 std::optional<std::vector<Rgb>> ScriptLibrary::Render(const ZoneSettings& settings, const std::string& zone,
                                                       std::span<const LedInfo> leds, double cycles, double seconds,
-                                                      const SoundLevels& sound)
+                                                      const SoundLevels& sound, const ScreenColors& screen)
 {
     std::shared_ptr<Effect> effect;
     {
@@ -343,7 +359,7 @@ std::optional<std::vector<Rgb>> ScriptLibrary::Render(const ZoneSettings& settin
         effect = found->second;
     }
     if (leds.empty()) return std::vector<Rgb>{};
-    ScriptAnswer answer = Draw(*effect, settings, zone, leds, cycles, seconds, sound);
+    ScriptAnswer answer = Draw(*effect, settings, zone, leds, cycles, seconds, sound, screen);
 
     std::function<void()> onChanged;
     std::vector<Rgb> last;

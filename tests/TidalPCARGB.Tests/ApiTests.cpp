@@ -90,6 +90,7 @@ TEST(Api_hello_and_state)
     CHECK_EQUAL(state["effectsFolder"].get<std::string>(), "C:\\Effects");
     for (const json& effect : state["effects"]) {
         CHECK_EQUAL(effect["sound"].get<bool>(), effect["id"] == "bars" || effect["id"] == "pulse");
+        CHECK_EQUAL(effect["screen"].get<bool>(), effect["id"] == "screen");
     }
     CHECK_EQUAL(state["sensors"].size(), 2u);
     CHECK(state["sensors"][0] == json({{"id", "cpu"}, {"name", "CPU"}, {"coolAt", 40}, {"hotAt", 80}, {"problem", "Too shy"}}));
@@ -128,6 +129,23 @@ TEST(Api_lets_lights_follow_a_temperature)
     CHECK(changed == (ZoneSettings{.follow = "gpu", .scale = {{{0, 0, 1}, {0, 0, 2}, {0, 0, 3}}}, .coolAt = 35, .hotAt = 65}));
     setup.Call("setZone", {{"device", "fake"}, {"zone", "strip"}, {"light", {{"follow", ""}}}});
     CHECK(setup.engine.CurrentSettings().devices["fake"].zones["strip"].light.follow.empty());
+}
+
+TEST(Api_takes_the_colors_of_the_screen)
+{
+    Setup setup;
+    std::string colors(6 * ScreenColors::kCount, '0');
+    colors.replace(0, 6, "0A0B0C");
+    CHECK(setup.Call("screen", {{"colors", colors}})["result"]["wanted"].get<bool>());
+    CHECK(setup.signals.Screen().cells[0] == Rgb(10, 11, 12));
+    CHECK(!setup.Call("screen", {{"colors", ""}})["result"]["wanted"].get<bool>()); // That is how the fake answers.
+
+    CHECK(setup.Call("screen").contains("error"));
+    CHECK(setup.Call("screen", {{"colors", 5}}).contains("error"));
+    CHECK(setup.Call("screen", {{"colors", colors + "000000"}}).contains("error"));
+    CHECK(setup.Call("screen", {{"colors", colors.substr(1)}}).contains("error"));
+    colors[8] = 'x';
+    CHECK(setup.Call("screen", {{"colors", colors}}).contains("error"));
 }
 
 TEST(Api_other_methods)

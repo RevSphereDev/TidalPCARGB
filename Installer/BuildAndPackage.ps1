@@ -82,6 +82,9 @@ Copy-Item (Join-Path $root 'devices\*.json') (Join-Path $appDir 'TidalPCARGB.Ser
 Copy-Item (Join-Path $root 'build\Release\TidalPCARGB.EffectHost\TidalPCARGB.EffectHost.exe') (Join-Path $appDir 'TidalPCARGB.Service')
 Copy-Item (Join-Path $root 'effects') (Join-Path $appDir 'TidalPCARGB.Service\effects') -Recurse
 
+# Reads the colors of the screen for the service.
+Copy-Item (Join-Path $root 'build\Release\TidalPCARGB.Screen\TidalPCARGB.Screen.exe') (Join-Path $appDir 'TidalPCARGB.Service')
+
 # The license of TidalPCARGB, and those of the parts from others.
 $licenses = Join-Path $appDir 'Licenses'
 $null = New-Item $licenses -ItemType Directory

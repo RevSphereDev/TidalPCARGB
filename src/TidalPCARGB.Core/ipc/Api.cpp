@@ -64,6 +64,21 @@ TestPattern TestParameter(const json& params)
     throw RequestError{"Not something to show: " + show};
 }
 
+// 6 characters per cell, or an empty text when the screen cannot be read.
+std::vector<Rgb> ScreenParameter(const json& params)
+{
+    const std::string& text = TextParameter(params, "colors");
+    std::vector<Rgb> colors;
+    if (text.empty()) return colors;
+    if (text.size() != 6 * ScreenColors::kCount) throw RequestError{"Not the right number of colors"};
+    for (size_t i = 0; i < text.size(); i += 6) {
+        const auto color = ParseHex(std::string_view(text).substr(i, 6));
+        if (!color) throw RequestError{"Not a color"};
+        colors.push_back(*color);
+    }
+    return colors;
+}
+
 const char* KindName(DeviceKind kind)
 {
     switch (kind) {
@@ -134,7 +149,8 @@ json EffectsToJson(const ScriptEffects& scripts)
                            {"colors", effect.colors},
                            {"animated", effect.animated},
                            {"directional", effect.directional},
-                           {"sound", effect.sound}});
+                           {"sound", effect.sound},
+                           {"screen", effect.screen}});
     }
     for (const ScriptInfo& script : scripts.List()) {
         effects.push_back({{"id", std::string(kScriptPrefix) + script.id},
@@ -144,6 +160,7 @@ json EffectsToJson(const ScriptEffects& scripts)
                            {"animated", script.animated},
                            {"directional", script.directional},
                            {"sound", script.sound},
+                           {"screen", script.screen},
                            {"preview", ColorsToText(script.preview)},
                            {"problem", script.problem}});
     }
@@ -202,6 +219,7 @@ std::string FrameToText(const std::vector<DeviceColors>& colors, const SignalRea
 {
     json frame{{"event", "frame"}, {"devices", ColorsToJson(colors)}, {"temperatures", readings.temperatures}};
     if (readings.loudness) frame["loudness"] = *readings.loudness;
+    if (readings.screen) frame["screen"] = *readings.screen;
     return DumpJson(frame);
 }
 
@@ -290,6 +308,8 @@ std::string Api::OnMessage(uint32_t client, std::string_view message)
             Require(engine_.ShowTest(TextParameter(params, "device"), TestParameter(params), kTestTime));
         } else if (method == "endTest") {
             Require(engine_.EndTest(TextParameter(params, "device")));
+        } else if (method == "screen") { // From TidalPCARGB.Screen.exe
+            result["wanted"] = signals_.ReceiveScreen(ScreenParameter(params));
         } else if (method == "rescan") {
             devices_.RequestScan();
         } else if (method == "stop") {

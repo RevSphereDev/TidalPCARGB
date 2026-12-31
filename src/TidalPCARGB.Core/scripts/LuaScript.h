@@ -30,6 +30,7 @@ struct ScriptPicture {
     double seconds = 0;
     std::vector<Rgb> colors;
     SoundLevels sound;
+    std::vector<Rgb> screen; // As in ScreenColors, or empty when the effect does not use it
 };
 
 struct ScriptAnswer {

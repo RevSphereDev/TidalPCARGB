@@ -111,6 +111,18 @@ int Dim(lua_State* L)
     return PushColor(L, Scale(ColorAt(L, 1), std::clamp(Number(L, 2), 0.0, 1.0)));
 }
 
+// screen(x, y): the color of the screen there
+int ScreenAt(lua_State* L)
+{
+    const std::vector<Rgb>& cells = CurrentJob(L)->picture->screen;
+    if (cells.size() != ScreenColors::kCount) return luaL_error(L, "screen() needs \"screen\": true in effect.json");
+    const auto cell = [&](int index, size_t count) {
+        return std::min(static_cast<size_t>(Part(L, index, 0) * static_cast<double>(count)), count - 1);
+    };
+    const size_t column = cell(1, ScreenColors::kColumns);
+    return PushColor(L, cells[cell(2, ScreenColors::kRows) * ScreenColors::kColumns + column]);
+}
+
 void SetNumber(lua_State* L, const char* name, double value)
 {
     lua_pushnumber(L, value);
@@ -138,6 +150,7 @@ void OpenLibraries(lua_State* L)
     lua_register(L, "hsv", MakeHsv);
     lua_register(L, "mix", Mix);
     lua_register(L, "dim", Dim);
+    lua_register(L, "screen", ScreenAt);
 
     lua_newtable(L); // now, now.colors, now.sound and now.sound.tones
     lua_newtable(L);

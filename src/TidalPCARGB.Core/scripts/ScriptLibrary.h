@@ -39,7 +39,7 @@ public:
     std::string Folder() const override;
     std::optional<std::vector<Rgb>> Render(const ZoneSettings& settings, const std::string& zone,
                                            std::span<const LedInfo> leds, double cycles, double seconds,
-                                           const SoundLevels& sound) override;
+                                           const SoundLevels& sound, const ScreenColors& screen) override;
 
     ScriptHost& Host() { return host_; } // For tests
 
@@ -59,7 +59,8 @@ private:
     void AddFolder(const std::filesystem::path& folder, const Effects& old, Effects& effects);
     void MakePreview(Effect& effect);
     ScriptAnswer Draw(const Effect& effect, const ZoneSettings& settings, const std::string& zone,
-                      std::span<const LedInfo> leds, double cycles, double seconds, const SoundLevels& sound);
+                      std::span<const LedInfo> leds, double cycles, double seconds, const SoundLevels& sound,
+                      const ScreenColors& screen);
     void RunWatch(const std::function<void()>& onChanged);
 
     const std::filesystem::path programFolder_;

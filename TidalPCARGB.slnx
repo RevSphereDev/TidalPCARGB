@@ -9,6 +9,7 @@
     <Project Path="src/TidalPCARGB.Core/TidalPCARGB.Core.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b01" />
     <Project Path="src/TidalPCARGB.Service/TidalPCARGB.Service.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b02" />
     <Project Path="src/TidalPCARGB.EffectHost/TidalPCARGB.EffectHost.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b04" />
+    <Project Path="src/TidalPCARGB.Screen/TidalPCARGB.Screen.vcxproj" Id="6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b05" />
     <Project Path="src/TidalPCARGB.Client/TidalPCARGB.Client.csproj">
       <Platform Project="x64" />
     </Project>

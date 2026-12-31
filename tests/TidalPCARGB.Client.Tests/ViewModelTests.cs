@@ -192,6 +192,25 @@ public sealed class ViewModelTests
     }
 
     [TestMethod]
+    public void TellsWhenTheScreenCannotBeRead()
+    {
+        var device = Device(Zone("a", "screen"));
+        var lighting = Lighting(device);
+        lighting.Effects.Add(new EffectViewModel(new("screen", "Screen colors", 0, false, true, false, Screen: true)));
+        lighting.Refresh();
+        lighting.ShowLive(Live() with { Screen = false });
+        Assert.Contains("only the average colors", lighting.Status); // It has just started.
+        for (var i = 0; i < 50; i++) lighting.ShowLive(Live() with { Screen = false });
+        Assert.AreEqual("The screen cannot be read right now.", lighting.Status);
+        lighting.ShowLive(Live() with { Screen = true });
+        Assert.Contains("only the average colors", lighting.Status);
+
+        lighting.SelectedEffect = lighting.Effects[0];
+        lighting.ShowLive(Live());
+        Assert.IsFalse(lighting.HasStatus);
+    }
+
+    [TestMethod]
     public void KnowsWhenOnlyTheScaleDiffers()
     {
         var device = Device(Zone("a", "static", follow: "cpu"), Zone("b", "static", follow: "sound"));

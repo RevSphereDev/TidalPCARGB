@@ -146,13 +146,15 @@ TEST(Effects_that_come_with_the_program_work)
                 for (int i = 0; i < 40; ++i) {
                     const ZoneSettings settings{.effect = EffectId::Script, .reverse = reverse, .script = info.id};
                     SoundLevels sound{.bass = i % 10 / 10.0, .loudness = 0.5};
-                    const auto colors = library.Render(settings, std::format("{}-{}", leds.size(), reverse), leds, i * 0.05, i * 0.1, sound);
+                    ScreenColors screen;
+                    screen.cells.fill({static_cast<uint8_t>(i * 6), 100, 200});
+                    const auto colors = library.Render(settings, std::format("{}-{}", leds.size(), reverse), leds, i * 0.05, i * 0.1, sound, screen);
                     if (!colors) throw TestFailure{info.id + ": " + library.Find(info.id)->problem};
                     CHECK_EQUAL(colors->size(), leds.size());
                     if (i == 0) first = *colors;
                     changes = changes || *colors != first;
                 }
-                if (changes != (info.animated || info.sound)) throw TestFailure{info.id + ": \"animated\" is wrong"};
+                if (changes != (info.animated || info.sound || info.screen)) throw TestFailure{info.id + ": \"animated\" is wrong"};
             }
         }
     }
@@ -165,8 +167,8 @@ TEST(Effect_files_are_checked)
         return ParseEffectFile(text, info);
     };
     ScriptInfo info;
-    CHECK_EQUAL(ParseEffectFile(R"({"name": "N", "author": "A", "colors": 2, "animated": false, "sound": true})", info), "");
-    CHECK(info.name == "N" && info.author == "A" && info.colors == 2 && !info.animated && !info.directional && info.sound);
+    CHECK_EQUAL(ParseEffectFile(R"({"name": "N", "author": "A", "colors": 2, "animated": false, "sound": true, "screen": true})", info), "");
+    CHECK(info.name == "N" && info.author == "A" && info.colors == 2 && !info.animated && !info.directional && info.sound && info.screen);
     CHECK(Contains(problem("nonsense"), "not a JSON object"));
     CHECK(Contains(problem(R"({"name": "N", "colors": 2})"), "\"author\" is missing"));
     CHECK(Contains(problem(R"({"name": "", "author": "A", "colors": 2})"), "\"name\""));
@@ -195,7 +197,7 @@ TEST(Effects_with_a_mistake_say_what_is_wrong)
     CHECK(Contains(library.Find("empty")->problem, "effect.json"));
     CHECK(Contains(library.Find("huge")->problem, "larger than 256 KB"));
     CHECK(!library.Find("nobody"));
-    CHECK(!library.Render({.effect = EffectId::Script, .script = "bad-script"}, "z", MakeStrip(1), 0, 0, {}));
+    CHECK(!library.Render({.effect = EffectId::Script, .script = "bad-script"}, "z", MakeStrip(1), 0, 0, {}, {}));
 }
 
 // The service may read files that the user may not.
@@ -224,7 +226,7 @@ TEST(Effects_of_the_user_are_loaded_again_when_they_change)
     std::atomic<int> changes = 0;
     library.Watch([&] { ++changes; });
     const auto color = [&] {
-        const auto colors = library.Render({.effect = EffectId::Script, .script = "one"}, "z", MakeStrip(1), 0, 0, {});
+        const auto colors = library.Render({.effect = EffectId::Script, .script = "one"}, "z", MakeStrip(1), 0, 0, {}, {});
         return colors ? colors->at(0) : Rgb{9, 9, 9};
     };
     CHECK(color() == Rgb(0, 255, 0));
@@ -249,7 +251,7 @@ TEST(Effect_that_is_too_slow_is_stopped_and_the_others_go_on)
     std::atomic<int> changes = 0;
     library.Watch([&] { ++changes; });
     const auto draw = [&](const char* id, double seconds) {
-        return library.Render({.effect = EffectId::Script, .script = id}, "z", MakeStrip(2), 0, seconds, {});
+        return library.Render({.effect = EffectId::Script, .script = id}, "z", MakeStrip(2), 0, seconds, {}, {});
     };
     CHECK(draw("slow", 1) == std::vector<Rgb>(2, {0, 0, 255}));
     CHECK(draw("slow", 101) == std::vector<Rgb>(2, {0, 0, 255})); // Shows the last picture again.

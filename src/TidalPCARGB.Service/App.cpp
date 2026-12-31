@@ -2,6 +2,7 @@
 
 #include "ProtectedFolder.h"
 #include "common/Log.h"
+#include "hal/ScreenHelper.h"
 
 namespace tidal {
 
@@ -44,7 +45,9 @@ bool App::Start(std::string& error)
     };
     events.devicesChanged = [this] { api_->NotifyChanged(); };
 
-    signals_ = std::make_unique<SystemSignals>([this] { api_->NotifyChanged(); });
+    signals_ = std::make_unique<SystemSignals>([this] { api_->NotifyChanged(); }, [](std::string& problem) {
+        return StartScreenHelper(ProgramFolder() / L"TidalPCARGB.Screen.exe", kPipeName, problem);
+    });
     if (std::string problem; !PrepareSharedFolder(effectsFolder_, problem)) LogWarning("{}", problem);
     // A service and a normal program can start at the same time, so they do not use the same sandbox.
     scripts_ = std::make_unique<ScriptLibrary>(ProgramFolder() / L"effects", effectsFolder_,

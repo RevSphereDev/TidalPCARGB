@@ -317,6 +317,30 @@ TEST(Engine_moves_with_the_music)
     CHECK(WaitFor([&] { return Shows(*log, 0, {0, 255, 170}) && Shows(*log, 1, {0, 255, 0}); }));
 }
 
+TEST(Engine_follows_the_screen)
+{
+    FakeSignals signals;
+    signals.ReceiveScreen(std::vector<Rgb>(ScreenColors::kCount, {255, 0, 255}));
+    const auto log = std::make_shared<DeviceLog>();
+    LightingEngine engine({}, {}, &signals);
+    engine.AddDevice(std::make_unique<FakeDevice>(log));
+    CHECK(WaitFor([&] { return log->Read(&DeviceLog::frames).size() > 5; }));
+    CHECK(signals.TakeAsked().empty());
+
+    engine.EditZones("fake", "light", [](ZoneSettings& light) { light.effect = EffectId::Screen; });
+    CHECK(WaitFor([&] { return Shows(*log, 1, {255, 0, 255}); }));
+    signals.ReceiveScreen(std::vector<Rgb>(ScreenColors::kCount, {0, 255, 255}));
+    CHECK(WaitFor([&] { return Shows(*log, 1, {0, 255, 255}); }));
+    CHECK(signals.TakeAsked() == std::set<std::string>{"screen"});
+
+    // Dark lights need no screen.
+    engine.SetMaster(false, 100);
+    CHECK(WaitFor([&] { return Shows(*log, 1, kBlack); }));
+    signals.TakeAsked();
+    std::this_thread::sleep_for(100ms);
+    CHECK(signals.TakeAsked().empty());
+}
+
 TEST(Engine_asks_for_nothing_that_no_light_follows)
 {
     FakeSignals signals;

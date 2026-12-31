@@ -115,13 +115,14 @@ public sealed class ServiceClientTests
         var frame = new TaskCompletionSource<LiveFrame>();
         client.FrameReceived += live => frame.TrySetResult(live);
         await service.SendAsync(JsonNode.Parse(
-            """{"event":"frame","devices":{"board":["FF000001FF02",""]},"temperatures":{"cpu":51.5}}""")!);
+            """{"event":"frame","devices":{"board":["FF000001FF02",""]},"temperatures":{"cpu":51.5},"screen":false}""")!);
 
         var live = await frame.Task.WaitAsync(Patience);
         CollectionAssert.AreEqual(new byte[] { 0xFF, 0, 0, 1, 0xFF, 2 }, live.Colors["board"][0]);
         Assert.IsEmpty(live.Colors["board"][1]);
         Assert.AreEqual(51.5, live.Temperatures["cpu"]);
         Assert.IsNull(live.Loudness);
+        Assert.IsFalse(live.Screen);
     });
 
     [TestMethod]

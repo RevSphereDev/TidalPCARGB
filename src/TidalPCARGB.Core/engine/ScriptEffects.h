@@ -19,6 +19,7 @@ struct ScriptInfo {
     bool animated = true;
     bool directional = false;
     bool sound = false;
+    bool screen = false;
     std::vector<Rgb> preview; // What it looks like on a few LEDs, or empty
     std::string problem;      // Why it does not run, or empty
 
@@ -40,7 +41,7 @@ public:
     // longer than a normal effect, but never more than about a second.
     virtual std::optional<std::vector<Rgb>> Render(const ZoneSettings& settings, const std::string& zone,
                                                    std::span<const LedInfo> leds, double cycles, double seconds,
-                                                   const SoundLevels& sound) = 0;
+                                                   const SoundLevels& sound, const ScreenColors& screen) = 0;
 };
 
 } // namespace tidal

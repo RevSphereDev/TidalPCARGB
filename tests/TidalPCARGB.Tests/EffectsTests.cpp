@@ -206,3 +206,54 @@ TEST(Scale_colors_go_from_cool_to_hot)
     CHECK(at(EffectId::Twinkle, 1) == (std::vector<Rgb>{red, red}));
     CHECK(at(EffectId::Tide, 1) == (std::vector<Rgb>{{64, 0, 0}, red})); // A wave needs two different colors.
 }
+
+namespace {
+
+// Red on the left half, blue on the right half, and green in the lowest third of both.
+ScreenColors TestScreen()
+{
+    ScreenColors screen;
+    for (size_t i = 0; i < ScreenColors::kCount; ++i) {
+        const size_t column = i % ScreenColors::kColumns;
+        const size_t row = i / ScreenColors::kColumns;
+        screen.cells[i] = row >= ScreenColors::kRows * 2 / 3 ? Rgb(0, 255, 0) : column < ScreenColors::kColumns / 2 ? Rgb(255, 0, 0) : Rgb(0, 0, 255);
+    }
+    return screen;
+}
+
+} // namespace
+
+TEST(Screen_colors_on_a_strip_go_from_left_to_right)
+{
+    ZoneSettings settings = With(EffectId::Screen);
+    const auto colors = RenderZone(settings, MakeStrip(10), 0, {}, TestScreen());
+    for (size_t i = 0; i < 10; ++i) CHECK(colors[i] == (i < 5 ? Rgb(170, 85, 0) : Rgb(0, 85, 170))); // A full column each
+    settings.reverse = true;
+    auto reversed = RenderZone(settings, MakeStrip(10), 0, {}, TestScreen());
+    std::ranges::reverse(reversed);
+    CHECK(reversed == colors);
+
+    // More LEDs than columns, and a single light for the whole screen
+    CHECK(RenderZone(settings, MakeStrip(300), 0, {}, TestScreen()).back() == Rgb(170, 85, 0));
+    CHECK(RenderZone(settings, MakeStrip(1), 0, {}, TestScreen())[0] == Rgb(85, 85, 85));
+}
+
+TEST(Screen_colors_on_a_keyboard_lie_like_the_screen)
+{
+    std::vector<LedInfo> keys;
+    for (int i = 0; i < 18; ++i) keys.push_back({.x = 19.0f * (i % 6), .y = 19.0f * (i / 6), .width = 19, .height = 19});
+    const auto colors = RenderZone(With(EffectId::Screen), keys, 0, {}, TestScreen());
+    CHECK(colors[0] == Rgb(255, 0, 0));
+    CHECK(colors[5] == Rgb(0, 0, 255));
+    CHECK(colors[6] == Rgb(255, 0, 0));
+    CHECK(colors[12] == Rgb(0, 255, 0) && colors[17] == Rgb(0, 255, 0));
+}
+
+TEST(Screen_colors_do_not_turn_gray)
+{
+    ScreenColors screen; // A colorful thing on a gray page
+    screen.cells.fill({100, 100, 100});
+    for (size_t i = 0; i < ScreenColors::kCount / 2; ++i) screen.cells[i] = {255, 0, 0};
+    const Rgb color = RenderZone(With(EffectId::Screen), MakeStrip(1), 0, {}, screen)[0];
+    CHECK(color.r > 220 && color.g < 25 && color.b < 25);
+}

@@ -34,6 +34,7 @@ public sealed class EffectViewModel(EffectInfo info)
         "twinkle" => "001A3300CFFF001A33001A33FFFFFF001A3300CFFF001A33",
         "bars" => "0024E60047F3002D68006AAF00313E007E7E00382E006644",
         "pulse" => "1A10004D3000B37000FFC040FFC040B370004D30001A1000",
+        "screen" => "1E3CA03C78D278C8F0F0E6A0FFAA3CF0642DA0326E46287D",
         "custom" => "FF0000FF0000FFB400FFFFFFFFFFFF00C8FF0050FF0050FF",
         _ when info.Preview.Length == 6 * Dots => info.Preview,
         _ => "000000000000000000000000000000000000000000000000",
@@ -60,12 +61,14 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
 {
     private const string ScriptPrefix = "script:";
     private const int SilentFrames = 40; // About 2 seconds. Shorter pauses are part of the music.
+    private const int BlindFrames = 40; // It takes a moment until the screen can be read.
 
     private string _device = "";
     private string _zone = "";
     private IReadOnlyList<ZoneViewModel> _zones = [];
     private bool _loading;
     private int _silentFrames;
+    private int _blindFrames;
 
     public ObservableCollection<EffectViewModel> Effects { get; } = [];
 
@@ -103,7 +106,7 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
     [ObservableProperty]
     public partial double HotAt { get; set; }
 
-    /// <summary>What is measured right now, or empty.</summary>
+    /// <summary>What the lights follow right now, or empty.</summary>
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasStatus))]
     public partial string Status { get; private set; } = "";
@@ -138,6 +141,8 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
     public bool HasStatus => Status.Length > 0;
 
     public bool ListensToMusic => SelectedEffect is { Info.Sound: true } || (HasColors && SelectedSource is { IsMusic: true });
+
+    private bool FollowsScreen => SelectedEffect is { Info.Screen: true };
 
     public bool HasSpeed => SelectedEffect is { Info.Animated: true };
 
@@ -186,9 +191,16 @@ public sealed partial class LightingViewModel(ServiceClient service) : Observabl
     public void ShowLive(LiveFrame frame)
     {
         _silentFrames = frame.Loudness is 0 ? _silentFrames + 1 : 0;
+        _blindFrames = frame.Screen is false ? _blindFrames + 1 : 0;
         if (HasColors && IsTemperature)
         {
             Status = frame.Temperatures.TryGetValue(SelectedSource!.Id, out var temperature) ? $"Now {Math.Round(temperature)} \u00B0C" : "";
+        }
+        else if (FollowsScreen)
+        {
+            Status = _blindFrames > BlindFrames
+                ? "The screen cannot be read right now."
+                : "Uses only the average colors of your main screen. The picture is never saved or sent.";
         }
         else
         {

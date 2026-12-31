@@ -9,14 +9,14 @@ A **C++ Windows service** talks to the hardware. A **WinUI 3 client** is the int
 
 ## Where we are
 
-**Now (2026-12-31):** Version 0.4.1 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
+**Now (2026-12-31):** Version 0.5.1 is installed on this PC as a Windows service. All lights work: motherboard, LED strips and fans, graphics card, keyboard and memory. New: the colors can follow a temperature or the music ([Phase 9](#phase-9---lights-that-follow-the-pc)). The installed service reads the real CPU temperature and hears the music.
 
 **Waiting on you:**
 1. Look at the real lights: Tide with the color of the CPU temperature, Music bars and Music pulse. Is the CPU temperature in the app the same as in HWiNFO?
 2. The rest of [Check by eye](#check-by-eye): the number of LEDs on the strips and the zone names.
 3. After the next restart of the PC: do all lights start by themselves, also the memory?
 
-**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo is public, and every new version is released there. Effects as scripts (step 3) are installed here with version 0.4.0. They look right on the real lights. Since 0.4.1 the app tells about new versions. Next: more sources (step 4).
+**Next:** make TidalPCARGB open source, so that other people can add and test devices we do not have. The whole plan is in [Open source plan](#open-source-plan). Step 1 is installed. The repo is public, and every new version is released there. Effects as scripts (step 3) are installed here with version 0.4.0. They look right on the real lights. Since 0.4.1 the app tells about new versions. Now: more sources (step 4). The screen colors are installed here with version 0.5.1 (0.5.0 was never published). They work on the real lights, and 0.5.1 is the version on GitHub. Next: load of the processor and the graphics card, then key presses.
 
 **Later:** use less processor time for the memory and the graphics card (Phases 7 and 8).
 
@@ -236,6 +236,8 @@ Agreed on 2026-12-31. The steps are done in this order.
 - [x] The address of the repo is in `src/TidalPCARGB.Client/Services/GitHub.cs`, and the labels for the forms exist
 - [x] First release with the setup file: 0.3.1 (2026-12-31). It is not signed, so Windows shows a warning. SignPath signs open source programs for free
 - [x] The app tells when there is a new version, with a button to the download page. It asks GitHub when it opens and once a day after that. Can be turned off under **...** (tested in the demo with a pretend release, 2026-12-31). Comes with 0.4.1
+- [x] Page with a download link on the website: https://tidal-wave.dev/tidalpcargb. Its download address always leads to the newest installer on GitHub (2026-12-31)
+- [ ] Sign the program files, for example through SignPath Foundation (free, but they decide)
 - [ ] A script counts the test results per device, one vote per GitHub account, and opens a pull request. You decide by merging it
 
 ### Step 3 - Effects from contributors
@@ -255,7 +257,11 @@ Two kinds of modules. An **effect** decides how the colors move. A **source** is
 ### Step 4 - More sources
 Sources are C++ in the service, because they need access to the PC. New ones come with a new version of the app.
 
-- [ ] The screen: a small helper program with a tray icon that runs for the signed-in user, because a Windows service cannot see the screen. Effects only get a small grid of average colors (for example 32 x 18), never the picture itself
+- [x] The screen: the effect **Screen colors**, and `screen(x, y)` for scripts. A small helper program with a tray icon (`TidalPCARGB.Screen.exe`) reads the main screen, because a Windows service cannot see it. It runs only while a light uses the screen, and passes on only a grid of 32 x 18 average colors (tested with the demo lights, 2026-12-31: colors as in a screenshot, 10 to 55 ms delay until the service has them, 2% of one processor core)
+- [x] The installed service starts the helper for the signed-in user. In 0.5.0 it was not allowed to, because the service had given up the rights for it. Works since 0.5.1 (tested with the logo of the graphics card, 2026-12-31)
+- [x] After locking and unlocking the PC, the lights follow the screen again (confirmed by you, 2026-12-31)
+- [ ] Not tested, because this PC does not have them: a turned screen, an HDR screen, several screens
+- [x] **You:** look at the screen colors on the real lights: all working (2026-12-31)
 - [ ] Load of the processor and the graphics card
 - [ ] Key presses, for effects that start at the key. To decide first: this must never become a way to read what the user types
 
@@ -320,4 +326,8 @@ The app shows the new device without any change. A device that is there but has 
 | 2026-12-31 | A device that was already used stays on when its model is experimental | An update must not turn off lights that work |
 | 2026-12-31 | Effects are Lua scripts in a sandbox program of their own | Lua is small and made for this. The service has high rights and scripts come from strangers, so the service never runs them itself and does not trust the answers |
 | 2026-12-31 | The service reads the user's effects, but no links | A link could make the service with its high rights show a file that the user may not read |
+| 2026-12-31 | The screen helper ends when no light uses the screen, and shows an icon while it runs | Nobody should wonder whether the app watches the screen. The picture never leaves the helper, only 576 average colors do |
+| 2026-12-31 | The service keeps three more Windows rights, and the sandbox of the scripts loses all of its rights before it runs | Windows requires them to start the screen helper for the signed-in user. The scripts must never get them |
+| 2026-12-31 | Not in the Microsoft Store for now | Its rules generally do not allow a Windows service that is not from Microsoft, and all files must be signed. The memory lights need the service |
+| 2026-12-31 | Colorful parts of the screen count more than gray ones | A plain average of a colorful picture is a dull gray |
 | 2026-12-31 | License GPL-2.0-or-later | Your choice. OpenRGB has the same one, so its drivers can be reused. Other people may use this code too, but must keep their changes open when they give them to others |

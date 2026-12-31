@@ -96,6 +96,7 @@ struct LightingEngine::SceneZone {
     int colors = 0;
     bool animated = false;
     bool sound = false;
+    bool screen = false;
 
     // Whether the colors come from the music or a temperature. Effects without colors never follow anything.
     bool Follows() const { return colors > 0 && !light.follow.empty(); }
@@ -114,7 +115,7 @@ struct LightingEngine::Scene {
     bool Animated() const
     {
         return on && std::ranges::any_of(zones, [](const SceneZone& zone) {
-            return zone.animated || zone.sound || zone.Follows();
+            return zone.animated || zone.sound || zone.screen || zone.Follows();
         });
     }
 };
@@ -395,6 +396,7 @@ LightingEngine::Scene LightingEngine::CopyScene(const Worker& worker) const
         added.colors = script ? script->colors : effect.colors;
         added.animated = script ? script->animated : effect.animated;
         added.sound = script ? script->sound : effect.sound;
+        added.screen = script ? script->screen : effect.screen;
         scene.zones.push_back(std::move(added));
     }
     return scene;
@@ -431,7 +433,9 @@ std::vector<Rgb> LightingEngine::DrawZone(const SceneZone& zone, double seconds)
     ZoneSettings light = zone.light;
     const double cycles = zone.phase + seconds * CyclesPerSecond(light.speed);
     SoundLevels sound;
+    ScreenColors screen;
     if (signals_ != nullptr) {
+        if (zone.screen) screen = signals_->Screen();
         const bool toSound = light.follow == kFollowSound;
         if (zone.sound || (zone.Follows() && toSound)) sound = signals_->Sound();
         if (zone.Follows()) {
@@ -446,13 +450,13 @@ std::vector<Rgb> LightingEngine::DrawZone(const SceneZone& zone, double seconds)
         }
     }
     if (light.effect == EffectId::Script) {
-        if (auto colors = scripts_->Render(light, zone.name, zone.leds, cycles, seconds, sound)) {
+        if (auto colors = scripts_->Render(light, zone.name, zone.leds, cycles, seconds, sound, screen)) {
             for (Rgb& color : *colors) color = Scale(color, light.brightness / 100.0);
             return std::move(*colors);
         }
         light.effect = EffectId::Tide; // It has just been stopped.
     }
-    return RenderZone(light, zone.leds, cycles, sound);
+    return RenderZone(light, zone.leds, cycles, sound, screen);
 }
 
 void LightingEngine::SetHealth(Worker& worker, bool responding, bool lost)

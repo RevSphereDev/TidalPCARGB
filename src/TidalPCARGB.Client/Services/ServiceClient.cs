@@ -286,5 +286,6 @@ public sealed class ServiceClient : IDisposable
             device => device.Name,
             device => device.Value.EnumerateArray().Select(zone => Convert.FromHexString(zone.GetString() ?? "")).ToArray()),
         frame.GetProperty("temperatures").EnumerateObject().ToDictionary(sensor => sensor.Name, sensor => sensor.Value.GetDouble()),
-        frame.TryGetProperty("loudness", out var loudness) ? loudness.GetDouble() : null);
+        frame.TryGetProperty("loudness", out var loudness) ? loudness.GetDouble() : null,
+        frame.TryGetProperty("screen", out var screen) ? screen.GetBoolean() : null);
 }

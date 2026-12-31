@@ -6,6 +6,7 @@
 #define MyAppPublisher "RevSphereDev"
 #define MyAppExeName "TidalPCARGB.exe"
 #define MyServiceExeName "TidalPCARGB.Service.exe"
+#define MyScreenExeName "TidalPCARGB.Screen.exe"
 
 #ifndef AppSourceDir
   #define AppSourceDir "..\build\Installer\app"
@@ -78,6 +79,7 @@ procedure ClosePrograms;
 begin
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/f /im {#MyAppExeName}');
   RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/f /im {#MyServiceExeName}');
+  RunHidden(ExpandConstant('{sys}\taskkill.exe'), '/f /im {#MyScreenExeName}');
   Sleep(500); // Until Windows has released the files.
 end;
 

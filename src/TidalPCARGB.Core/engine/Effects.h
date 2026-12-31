@@ -11,7 +11,7 @@
 
 namespace tidal {
 
-enum class EffectId { Off, Static, Breathing, Cycle, Rainbow, Tide, Comet, Twinkle, Bars, Pulse, Custom, Script };
+enum class EffectId { Off, Static, Breathing, Cycle, Rainbow, Tide, Comet, Twinkle, Bars, Pulse, Screen, Custom, Script };
 
 struct EffectInfo {
     EffectId id;
@@ -21,6 +21,7 @@ struct EffectInfo {
     bool animated;         // Has a speed
     bool directional;      // Can run the other way
     bool sound = false;    // Moves with the music
+    bool screen = false;   // Shows the colors of the screen
 };
 
 std::span<const EffectInfo> AllEffects(); // Without scripts, see ScriptEffects.h
@@ -63,6 +64,6 @@ void UseScaleColor(ZoneSettings& settings, double place);
 // Colors of one zone after `cycles` repetitions of its effect (0 or more, fractions included).
 // Taking cycles instead of time lets the caller change the speed without a visible jump.
 std::vector<Rgb> RenderZone(const ZoneSettings& settings, std::span<const LedInfo> leds, double cycles,
-                            const SoundLevels& sound = {});
+                            const SoundLevels& sound = {}, const ScreenColors& screen = {});
 
 } // namespace tidal

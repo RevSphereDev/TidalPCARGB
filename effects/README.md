@@ -29,6 +29,7 @@ To change an effect that comes with the app, copy its folder and keep the name. 
 | `animated` | `false` if it does not move by itself. Then there is no speed. Normally `true` |
 | `directional` | `true` if it can run the other way. Normally `false` |
 | `sound` | `true` if it uses `now.sound`. Normally `false` |
+| `screen` | `true` if it uses `screen(x, y)`. Normally `false` |
 
 `effect.lua`
 
@@ -64,6 +65,9 @@ The language is [Lua 5.4](https://www.lua.org/manual/5.4/). `color` is called fo
 | `hsv(hue, saturation, value)` | A color. `hue` from 0 to 360, the other two from 0 to 1 and not required |
 | `mix(a, b, part)` | A color between two others: 0 is `a`, 1 is `b` |
 | `dim(color, level)` | Darker: 1 leaves it, 0 is black |
+| `screen(x, y)` | The color of the main screen at a place: `x` from left (0) to right (1), `y` from top (0) to bottom (1) |
+
+A script never gets the picture of the screen, only a grid of 32 x 18 average colors. That is too little to read anything.
 
 You also have `math`, `string`, `table` and `utf8` of Lua. The brightness is applied after the script.
 

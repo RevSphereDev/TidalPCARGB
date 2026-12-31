@@ -42,7 +42,12 @@
     <ProjectReference Include="..\..\src\TidalPCARGB.Core\TidalPCARGB.Core.vcxproj">
       <Project>{6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b01}</Project>
     </ProjectReference>
-    <!-- Only so that it is built first. -->
+    <!-- Only so that they are built first. -->
+    <ProjectReference Include="..\..\src\TidalPCARGB.Screen\TidalPCARGB.Screen.vcxproj">
+      <Project>{6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b05}</Project>
+      <ReferenceOutputAssembly>false</ReferenceOutputAssembly>
+      <LinkLibraryDependencies>false</LinkLibraryDependencies>
+    </ProjectReference>
     <ProjectReference Include="..\..\src\TidalPCARGB.EffectHost\TidalPCARGB.EffectHost.vcxproj">
       <Project>{6e1f7c52-3b0d-4e0a-9d0e-8a5f2f6c1b04}</Project>
       <ReferenceOutputAssembly>false</ReferenceOutputAssembly>

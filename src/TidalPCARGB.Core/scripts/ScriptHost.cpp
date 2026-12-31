@@ -1,6 +1,7 @@
 #include "scripts/ScriptHost.h"
 
 #include "common/Log.h"
+#include "hal/Privileges.h"
 
 #include <userenv.h>
 
@@ -141,7 +142,8 @@ bool ScriptHost::Start(std::string& error)
     }
     process_.reset(process.hProcess);
     const UniqueHandle thread(process.hThread);
-    if (!::AssignProcessToJobObject(job_.get(), process_.get()) || ::ResumeThread(thread.get()) == static_cast<DWORD>(-1)) {
+    // The service has rights that a script must never get.
+    if (!RemovePrivileges(process_.get()) || !::AssignProcessToJobObject(job_.get(), process_.get()) || ::ResumeThread(thread.get()) == static_cast<DWORD>(-1)) {
         const DWORD code = ::GetLastError();
         ::TerminateProcess(process_.get(), 1);
         return failed("no limits", code);

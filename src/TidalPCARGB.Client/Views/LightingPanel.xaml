@@ -230,11 +230,13 @@
                     IsOpen="{x:Bind ViewModel.HasSourceProblem, Mode=OneWay}"
                     Message="{x:Bind ViewModel.SourceProblem, Mode=OneWay}"
                     Severity="Warning" />
-                <TextBlock
-                    Style="{StaticResource SecondaryTextStyle}"
-                    Text="{x:Bind ViewModel.Status, Mode=OneWay}"
-                    Visibility="{x:Bind ViewModel.HasStatus, Mode=OneWay}" />
             </StackPanel>
+
+            <TextBlock
+                Style="{StaticResource SecondaryTextStyle}"
+                Text="{x:Bind ViewModel.Status, Mode=OneWay}"
+                TextWrapping="Wrap"
+                Visibility="{x:Bind ViewModel.HasStatus, Mode=OneWay}" />
 
             <StackPanel Spacing="8" Visibility="{x:Bind ViewModel.IsCustom, Mode=OneWay}">
                 <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Paint" />

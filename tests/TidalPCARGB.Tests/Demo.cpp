@@ -3,6 +3,7 @@
 #include "FakeLampArray.h"
 #include "common/Log.h"
 #include "engine/SystemSignals.h"
+#include "hal/ScreenHelper.h"
 #include "ipc/Api.h"
 #include "ipc/PipeServer.h"
 #include "scripts/ScriptLibrary.h"
@@ -21,6 +22,15 @@ using namespace tidal::testing;
 
 namespace {
 
+constexpr const wchar_t* kDemoPipe = L"\\\\.\\pipe\\TidalPCARGB-Demo";
+
+std::filesystem::path ProgramFolder()
+{
+    wchar_t path[MAX_PATH]{};
+    ::GetModuleFileNameW(nullptr, path, MAX_PATH);
+    return std::filesystem::path(path).parent_path();
+}
+
 // Accepts all colors and shows them to nobody.
 class DemoDevice final : public LightingDevice {
 public:
@@ -37,6 +47,8 @@ private:
 class DemoSignals final : public Signals {
 public:
     SoundLevels Sound() override { return real_.Sound(); }
+    ScreenColors Screen() override { return real_.Screen(); }
+    bool ReceiveScreen(std::span<const Rgb> colors) override { return real_.ReceiveScreen(colors); }
     std::optional<double> Temperature(std::string_view sensor) override
     {
         if (sensor != "cpu") return real_.Temperature(sensor);
@@ -70,7 +82,9 @@ private:
         return 60 - 25 * std::cos(2 * std::numbers::pi * now.count() / 20);
     }
 
-    SystemSignals real_{{}};
+    SystemSignals real_{{}, [](std::string& error) {
+        return StartScreenHelper(ProgramFolder() / L"TidalPCARGB.Screen.exe", kDemoPipe, error);
+    }};
     std::atomic<bool> asksForCpu_ = false;
 };
 
@@ -133,9 +147,7 @@ int RunDemo(int seconds)
     DemoSignals signals;
     std::atomic<Api*> client = nullptr;
     // Effects in this folder can be changed while the demo runs.
-    wchar_t own[MAX_PATH]{};
-    ::GetModuleFileNameW(nullptr, own, MAX_PATH);
-    const std::filesystem::path program = std::filesystem::path(own).parent_path();
+    const std::filesystem::path program = ProgramFolder();
     std::filesystem::create_directory(program / L"demo-effects");
     ScriptLibrary scripts(program / L"effects", program / L"demo-effects", program / L"TidalPCARGB.EffectHost.exe",
                           L"TidalPCARGB.Effects.Demo");
@@ -166,7 +178,7 @@ int RunDemo(int seconds)
     api.Attach(&server);
     client = &api;
     std::string error;
-    if (!server.Start(L"\\\\.\\pipe\\TidalPCARGB-Demo", error)) {
+    if (!server.Start(kDemoPipe, error)) {
         std::puts(error.c_str());
         return 1;
     }

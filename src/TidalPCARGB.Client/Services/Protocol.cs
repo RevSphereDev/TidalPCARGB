@@ -22,8 +22,9 @@ public sealed record ServiceState(
 /// <param name="Author">Only for effects that are scripts, like the rest.</param>
 /// <param name="Preview">What it looks like on 8 LEDs, as RRGGBB without anything between them, or empty.</param>
 /// <param name="Problem">Why it does not run, or empty.</param>
+/// <param name="Screen">Shows the colors of the screen.</param>
 public sealed record EffectInfo(string Id, string Name, int Colors, bool Animated, bool Directional, bool Sound,
-    string Author = "", string Preview = "", string Problem = "");
+    string Author = "", string Preview = "", string Problem = "", bool Screen = false);
 
 /// <summary>A temperature that lights can follow.</summary>
 /// <param name="CoolAt">What is cool for this part, in degrees Celsius. A suggestion, as <paramref name="HotAt"/>.</param>
@@ -105,10 +106,12 @@ public sealed record LightEdit
 /// <param name="Colors">For each device ID, 3 bytes (red, green, blue) per LED for every zone.</param>
 /// <param name="Temperatures">By the ID of the sensor, in degrees Celsius. Only of those that a light follows.</param>
 /// <param name="Loudness">Of the music, from 0 to 1. Null while no light follows it.</param>
+/// <param name="Screen">Whether the screen can be read. Null while no light follows it.</param>
 public sealed record LiveFrame(
     IReadOnlyDictionary<string, byte[][]> Colors,
     IReadOnlyDictionary<string, double> Temperatures,
-    double? Loudness);
+    double? Loudness,
+    bool? Screen = null);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
     DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]

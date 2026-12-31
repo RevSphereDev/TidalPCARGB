@@ -135,8 +135,9 @@ bool InstallService(std::string& error)
     SERVICE_FAILURE_ACTIONSW failure{.dwResetPeriod = 24 * 60 * 60, .cActions = 3, .lpsaActions = actions};
     ::ChangeServiceConfig2W(service.get(), SERVICE_CONFIG_FAILURE_ACTIONS, &failure);
 
-    // Drop all privileges of SYSTEM except the one that every program has.
-    wchar_t privileges[] = SE_CHANGE_NOTIFY_NAME L"\0";
+    // Drop all privileges of SYSTEM except the one that every program has, and the three that Windows requires to
+    // start TidalPCARGB.Screen.exe for the signed-in user.
+    wchar_t privileges[] = SE_CHANGE_NOTIFY_NAME L"\0" SE_TCB_NAME L"\0" SE_ASSIGNPRIMARYTOKEN_NAME L"\0" SE_INCREASE_QUOTA_NAME L"\0";
     SERVICE_REQUIRED_PRIVILEGES_INFOW required{.pmszRequiredPrivileges = privileges};
     ::ChangeServiceConfig2W(service.get(), SERVICE_CONFIG_REQUIRED_PRIVILEGES_INFO, &required);
 
