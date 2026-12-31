@@ -80,15 +80,18 @@ TEST(Temperatures_change_softly)
     CHECK(WaitFor([&] { return pc.monitor.Temperature("cpu") == 50; }));
     pc.cpu = 90;
     double last = 50;
-    double largestStep = 0;
+    auto lastTime = std::chrono::steady_clock::now();
     CHECK(WaitFor([&] {
+        const auto before = std::chrono::steady_clock::now();
         const double now = pc.monitor.Temperature("cpu").value_or(0);
-        CHECK(now >= last && now <= 90);
-        largestStep = std::max(largestStep, now - last);
+        CHECK(now >= last - 1e-9 && now <= 90); // Rounding
+        // How far it may go depends on the time that really passed, because a busy PC can hold up this test.
+        const std::chrono::duration<double> passed = std::chrono::steady_clock::now() - lastTime;
+        CHECK(now - last <= (90 - last) * (1 - std::exp(-passed / 150ms)) + 0.001);
         last = now;
+        lastTime = before;
         return now > 80;
     }));
-    CHECK(largestStep < 15);
 }
 
 TEST(Temperature_is_unknown_when_the_sensor_stops_answering)

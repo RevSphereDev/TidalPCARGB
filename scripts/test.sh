@@ -3,7 +3,9 @@
 # Usage: scripts/test.sh [Debug|Release]
 cd "$(dirname "$0")/.." || exit 1
 folder="build/${1:-Debug}"
-parts=24 # Most tests spend their time waiting, so this does not load the PC.
+# Most tests spend their time waiting, so several for each processor do not overload the PC.
+parts=$((3 * $(nproc)))
+[ "$parts" -le 24 ] || parts=24
 
 run_part() {
     timeout 60 "$folder/TidalPCARGB.Tests/TidalPCARGB.Tests.exe" --part "$1" "$parts"

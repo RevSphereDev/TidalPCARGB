@@ -53,8 +53,8 @@ void TemperatureMonitor::Store(Reading& reading, std::optional<double> value) co
 
 std::optional<double> TemperatureMonitor::Temperature(std::string_view sensor)
 {
-    const auto now = Clock::now();
     const std::scoped_lock lock(mutex_);
+    const auto now = Clock::now(); // With the lock, so that it is never before the last measurement.
     auto reading = readings_.find(sensor);
     if (reading == readings_.end()) {
         reading = readings_.emplace(sensor, Reading{.asked = now}).first;
@@ -76,8 +76,8 @@ std::vector<SensorInfo> TemperatureMonitor::Sensors()
 
 std::map<std::string, double> TemperatureMonitor::Readings() const
 {
-    const auto now = Clock::now();
     const std::scoped_lock lock(mutex_);
+    const auto now = Clock::now(); // With the lock, so that it is never before the last measurement.
     std::map<std::string, double> values;
     for (const auto& [id, reading] : readings_) {
         const std::optional<double> value = Value(reading, now);
